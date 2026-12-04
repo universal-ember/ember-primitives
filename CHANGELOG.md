@@ -1,5 +1,17 @@
 # Changelog 
 
+## Release (2026-12-04)
+
+* ember-primitives 0.66.0 (minor)
+* @universal-ember/docs-support 0.9.19 (patch)
+
+#### :rocket: Enhancement
+* `ember-primitives`
+  * [#864](https://github.com/universal-ember/ember-primitives/pull/864) Update ember-element-helper to 1.0 ([@johanrd](https://github.com/johanrd))
+
+#### Committers: 1
+- Johan Røed ([@johanrd](https://github.com/johanrd))
+
 ## Release (2026-11-25)
 
 * ember-primitives 0.65.0 (minor)

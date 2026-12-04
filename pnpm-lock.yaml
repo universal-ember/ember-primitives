@@ -13,7 +13,7 @@ overrides:
   babel-plugin-ember-template-compilation: ^4.0.0
   decorator-transforms: 2.3.2
   ember-cli-babel: ^8.3.1
-  ember-element-helper: ^0.8.8
+  ember-element-helper: ^1.0.0
   ember-primitives: workspace:^
   ember-repl: ^8.0.0
   ember-source: ^7.4.1
@@ -73,8 +73,8 @@ importers:
         specifier: 2.3.2
         version: 2.3.2(@babel/core@7.29.0)
       ember-element-helper:
-        specifier: ^0.8.8
-        version: 0.8.8
+        specifier: ^1.0.0
+        version: 1.0.0(c8332dc3f90c0e60eb130a3a85f980b9)
       ember-focus-trap:
         specifier: ^2.0.0
         version: 2.0.0(@babel/core@7.29.0)
@@ -305,8 +305,8 @@ importers:
         specifier: 2.3.2
         version: 2.3.2(@babel/core@7.29.0)
       ember-element-helper:
-        specifier: ^0.8.8
-        version: 0.8.8
+        specifier: ^1.0.0
+        version: 1.0.0(c8332dc3f90c0e60eb130a3a85f980b9)
       form-data-utils:
         specifier: ^0.6.0
         version: 0.6.0
@@ -3940,9 +3940,8 @@ packages:
     resolution: {integrity: sha512-SB9NcZ27OtoUk+gfalsc3QU17+54OoqR668qHcuvHByk4KAhGxCKlkm9EBlKJcGr7yceOOAJqohTcCEBqfRw9g==}
     engines: {node: '>= 0.10.0'}
 
-  ember-element-helper@0.8.8:
-    resolution: {integrity: sha512-3slTltQV5ke53t3YVP2GYoswsQ6y+lhuVzKmt09tbEx91DapG8I/xa8W5OA0StvcQlavL3/vHrz/vCQEFs8bBA==}
-    engines: {node: 14.* || 16.* || >= 18}
+  ember-element-helper@1.0.0:
+    resolution: {integrity: sha512-CJLe9tKet0vk1zTyJxzCyWNwh0CbjWGvCzwsB4uAgfsBzIiQLFcJBTsZbMFqVm0KXtZv+VSjSSXIJplZKtu6qg==}
 
   ember-eslint-parser@0.5.13:
     resolution: {integrity: sha512-b6ALDaxs9Bb4v0uagWud/5lECb78qpXHFv7M340dUHFW4Y0RuhlsfA4Rb+765X1+6KHp8G7TaAs0UgggWUqD3g==}
@@ -11284,10 +11283,14 @@ snapshots:
 
   ember-disable-prototype-extensions@1.1.3: {}
 
-  ember-element-helper@0.8.8:
+  ember-element-helper@1.0.0(c8332dc3f90c0e60eb130a3a85f980b9):
     dependencies:
-      '@embroider/addon-shim': 1.10.2
+      '@embroider/addon-shim': 1.10.3
+      '@embroider/macros': 1.20.2(c8332dc3f90c0e60eb130a3a85f980b9)
+      decorator-transforms: 2.3.2(@babel/core@7.29.0)
     transitivePeerDependencies:
+      - '@babel/core'
+      - '@glint/template'
       - supports-color
 
   ember-eslint-parser@0.5.13(891033da58387c05e6e5f69ec12ade38):
@@ -11392,7 +11395,7 @@ snapshots:
       '@floating-ui/dom': 1.7.6
       '@glimmer/component': 2.1.1
       decorator-transforms: 2.3.2(@babel/core@7.29.0)
-      ember-element-helper: 0.8.8
+      ember-element-helper: 1.0.0(c8332dc3f90c0e60eb130a3a85f980b9)
       ember-modifier: 4.3.0(@babel/core@7.29.0)
       ember-resources: 7.0.7(2935cfb77147881c8250be8c1bb7d0d1)
       form-data-utils: 0.6.0

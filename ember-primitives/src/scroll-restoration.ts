@@ -40,7 +40,11 @@ interface RouterLike {
   off(name: RouteChange, callback: () => void): unknown;
 }
 
-type Target = { top: number } | { hash: string };
+/**
+ * A saved position from an earlier visit,
+ * or a visit that starts at the hash target or the top.
+ */
+type Target = { top: number } | 'start';
 
 const STORAGE_KEY = 'ember-primitives:scroll-restoration';
 
@@ -161,6 +165,8 @@ interface RestoreSignature {
  *
  * Pass the page content, so that it runs again when the content changes.
  *
+ * Does nothing when the router has no scroll restoration.
+ *
  * ```gjs
  * import { restoreScroll } from 'ember-primitives/scroll-restoration';
  *
@@ -188,10 +194,11 @@ export class restoreScroll extends Helper<RestoreSignature> {
 
     const instance = instances.get(owner);
 
-    assert(
-      'restoreScroll requires scroll restoration. Add @scrollRestoration to your router.',
-      instance
-    );
+    /**
+     * A shared layout can render this helper in an app
+     * that does not use scroll restoration.
+     */
+    if (!instance) return;
 
     void renderSettled().then(() => instance.restore());
 
@@ -214,6 +221,7 @@ class ScrollMemory {
 
   #isTraversal = false;
   #pending: Target | undefined;
+  #hasInput = false;
   #previousRestoration: History['scrollRestoration'];
 
   constructor(router: RouterLike, options: Options) {
@@ -236,14 +244,14 @@ class ScrollMemory {
 
     window.addEventListener('popstate', this.#onPopState);
     window.addEventListener('pagehide', this.#save);
-    router.on('routeWillChange', this.#onWillChange);
+    router.on('routeWillChange', this.#save);
     router.on('routeDidChange', this.#onDidChange);
   }
 
   destroy() {
     window.removeEventListener('popstate', this.#onPopState);
     window.removeEventListener('pagehide', this.#save);
-    this.#router.off('routeWillChange', this.#onWillChange);
+    this.#router.off('routeWillChange', this.#save);
     this.#router.off('routeDidChange', this.#onDidChange);
     this.#cancel();
 
@@ -261,21 +269,34 @@ class ScrollMemory {
 
     if (!element) return;
 
-    if ('hash' in target) {
-      const anchor = document.getElementById(target.hash);
-
-      if (anchor) {
-        anchor.scrollIntoView();
-
-        return;
-      }
-
-      element.scrollTo(0, 0);
+    if (target !== 'start') {
+      element.scrollTo(0, target.top);
 
       return;
     }
 
-    element.scrollTo(0, target.top);
+    const anchor = this.#anchor();
+
+    if (anchor) {
+      anchor.scrollIntoView();
+
+      return;
+    }
+
+    element.scrollTo(0, 0);
+  }
+
+  /**
+   * The hash is read late, because `@properLinks` puts the hash
+   * back on the URL after the transition ends.
+   */
+  #anchor(): Element | null {
+    const fromRouter = (this.#router.currentURL ?? '').split('#')[1];
+    const hash = fromRouter ?? window.location.hash.slice(1);
+
+    if (!hash) return null;
+
+    return document.getElementById(decode(hash));
   }
 
   #element(): Element | null | undefined {
@@ -290,17 +311,13 @@ class ScrollMemory {
     this.#isTraversal = true;
   };
 
-  #onWillChange = () => {
+  #save = () => {
     /**
      * A restore that waits for content means the scroll position
      * on screen is not the position the user chose.
      */
-    if (this.#pending) return;
+    if (this.#pending && !this.#hasInput) return;
 
-    this.#save();
-  };
-
-  #save = () => {
     const key = this.#currentKey;
     const element = this.#element();
 
@@ -321,7 +338,6 @@ class ScrollMemory {
   #onDidChange = () => {
     const url = this.#router.currentURL ?? '';
     const path = url.split(/[?#]/)[0];
-    const hash = url.split('#')[1];
     const key = entryKey(url);
     const isTraversal = this.#isTraversal;
     const previousPath = this.#currentPath;
@@ -336,10 +352,8 @@ class ScrollMemory {
 
     if (isTraversal && saved !== undefined) {
       this.#schedule({ top: saved });
-    } else if (hash) {
-      this.#schedule({ hash: decodeURIComponent(hash) });
     } else {
-      this.#schedule({ top: 0 });
+      this.#schedule('start');
     }
   };
 
@@ -347,12 +361,8 @@ class ScrollMemory {
     this.#cancel();
     this.#pending = target;
 
-    /**
-     * A user who scrolls or types before the content loads
-     * has moved on, and a late jump would undo that.
-     */
     for (const name of INTERACTIONS) {
-      window.addEventListener(name, this.#cancel, { capture: true, passive: true });
+      window.addEventListener(name, this.#onInput, { capture: true, passive: true });
     }
 
     if (!this.#options.manual) {
@@ -360,13 +370,32 @@ class ScrollMemory {
     }
   }
 
-  #cancel = () => {
+  #onInput = () => {
+    /**
+     * A new page always starts at its start,
+     * because the position on screen belongs to the previous page.
+     */
+    if (this.#pending === 'start') {
+      this.#hasInput = true;
+
+      return;
+    }
+
+    /**
+     * A user who scrolls or types before the old position comes back
+     * has moved on, and a late jump would undo that.
+     */
+    this.#cancel();
+  };
+
+  #cancel() {
     this.#pending = undefined;
+    this.#hasInput = false;
 
     for (const name of INTERACTIONS) {
-      window.removeEventListener(name, this.#cancel, { capture: true });
+      window.removeEventListener(name, this.#onInput, { capture: true });
     }
-  };
+  }
 }
 
 /**
@@ -381,6 +410,14 @@ function entryKey(url: string): string {
   }
 
   return url;
+}
+
+function decode(hash: string): string {
+  try {
+    return decodeURIComponent(hash);
+  } catch {
+    return hash;
+  }
 }
 
 function sameValues(a: unknown[], b: unknown[]): boolean {

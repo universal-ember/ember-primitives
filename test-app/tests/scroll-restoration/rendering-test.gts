@@ -1,11 +1,15 @@
 import Controller from '@ember/controller';
 import Router from '@ember/routing/router';
-import { find, settled, triggerEvent, visit } from '@ember/test-helpers';
+import { click, find, settled, triggerEvent, visit } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 import { setupApplicationTest } from 'ember-qunit';
 
 import { properLinks } from 'ember-primitives/proper-links';
-import { restoreScroll, setupScrollRestoration } from 'ember-primitives/scroll-restoration';
+import {
+  restoreScroll,
+  scrollRestoration,
+  setupScrollRestoration,
+} from 'ember-primitives/scroll-restoration';
 import { cell } from 'ember-resources';
 
 import { getRouter } from 'ember-primitives/test-support';
@@ -23,6 +27,16 @@ function scroller(): HTMLElement {
   }
 
   return element;
+}
+
+function targetOffset(): number {
+  const target = find('#target');
+
+  if (!target) {
+    throw new Error('The target is not rendered');
+  }
+
+  return target.getBoundingClientRect().top - scroller().getBoundingClientRect().top;
 }
 
 /**
@@ -47,12 +61,26 @@ async function go(owner: Owner, url: string) {
   await settled();
 }
 
+function manualLayout(ready: { current: boolean }) {
+  return <template>
+    <div data-scroller style="height: 100px; overflow: auto;">
+      <div style="height: 5000px;">
+        {{outlet}}
+        {{#if ready.current}}
+          {{restoreScroll}}
+        {{/if}}
+      </div>
+    </div>
+  </template>;
+}
+
 function setup(owner: Owner, options: Options = {}) {
   /**
    * The history location updates the URL after the transition ends,
    * as in an app.
    */
   @properLinks
+  @scrollRestoration({ element: () => find('[data-scroller]'), ...options })
   class TestRouter extends Router {
     location = 'history';
     rootURL = '/';
@@ -64,8 +92,6 @@ function setup(owner: Owner, options: Options = {}) {
   });
 
   owner.register('router:main', TestRouter);
-
-  setupScrollRestoration(getRouter(owner), { element: () => find('[data-scroller]'), ...options });
 }
 
 module('scroll-restoration', function (hooks) {
@@ -81,6 +107,7 @@ module('scroll-restoration', function (hooks) {
       'template:application',
       <template>
         <div data-scroller style="height: 100px; overflow: auto;">
+          <a href="/bar#target">bar target</a>
           <div style="height: 5000px;">
             {{outlet}}
             <p id="target" style="margin-top: 3000px;">target</p>
@@ -135,20 +162,64 @@ module('scroll-restoration', function (hooks) {
     assert.deepEqual(Object.values(saved), [500]);
   });
 
-  test('a hash scrolls to its element', async function (assert) {
+  test('a visit to a URL with a hash scrolls to its element', async function (assert) {
     setup(this.owner);
 
     await visit('/foo');
     await visit('/bar#target');
 
-    const target = find('#target');
+    assert.ok(Math.abs(targetOffset()) < 2, `the target is at the top (${targetOffset()}px)`);
+  });
 
-    assert.ok(target, 'the target exists');
+  test('a click on a link with a hash scrolls to its element', async function (assert) {
+    setup(this.owner);
 
-    const offset =
-      (target?.getBoundingClientRect().top ?? 0) - scroller().getBoundingClientRect().top;
+    await visit('/foo');
+    await click('a');
 
-    assert.ok(Math.abs(offset) < 2, `the target is at the top of the scroller (${offset}px)`);
+    assert.strictEqual(`${location.pathname}${location.hash}`, '/bar#target');
+    assert.ok(Math.abs(targetOffset()) < 2, `the target is at the top (${targetOffset()}px)`);
+  });
+
+  test('a hash that is not valid scrolls to the top', async function (assert) {
+    setup(this.owner);
+
+    await visit('/foo');
+    scroller().scrollTo(0, 500);
+
+    await visit('/bar#100%');
+
+    assert.strictEqual(scroller().scrollTop, 0);
+  });
+
+  test('setupScrollRestoration works with the router service', async function (assert) {
+    class TestRouter extends Router {
+      location = 'history';
+      rootURL = '/';
+    }
+
+    TestRouter.map(function () {
+      this.route('foo');
+      this.route('bar');
+    });
+
+    this.owner.register('router:main', TestRouter);
+    setupScrollRestoration(getRouter(this.owner), { element: () => find('[data-scroller]') });
+
+    await visit('/foo');
+    scroller().scrollTo(0, 500);
+
+    await go(this.owner, '/bar');
+
+    assert.strictEqual(scroller().scrollTop, 0);
+  });
+
+  test('restoreScroll does nothing without scroll restoration', async function (assert) {
+    this.owner.register('template:application', <template>{{restoreScroll}}{{outlet}}</template>);
+
+    await visit('/');
+
+    assert.dom().exists('the page renders');
   });
 
   test('a change to only the query params does not scroll', async function (assert) {
@@ -253,23 +324,33 @@ module('scroll-restoration', function (hooks) {
     assert.strictEqual(scroller().scrollTop, 0, 'at the top when the new content renders');
   });
 
-  test('manual: user input before restoreScroll renders cancels the restore', async function (assert) {
+  test('manual: user input cancels the restore of a saved position', async function (assert) {
     const ready = cell(true);
 
-    this.owner.register(
-      'template:application',
-      <template>
-        <div data-scroller style="height: 100px; overflow: auto;">
-          <div style="height: 5000px;">
-            {{outlet}}
-            {{#if ready.current}}
-              {{restoreScroll}}
-            {{/if}}
-          </div>
-        </div>
-      </template>
-    );
+    this.owner.register('template:application', manualLayout(ready));
+    setup(this.owner, { manual: true });
 
+    await visit('/foo');
+    scroller().scrollTo(0, 500);
+
+    await go(this.owner, '/bar');
+
+    ready.current = false;
+    await traverse('back');
+
+    scroller().scrollTo(0, 300);
+    await triggerEvent(scroller(), 'wheel');
+
+    ready.current = true;
+    await settled();
+
+    assert.strictEqual(scroller().scrollTop, 300);
+  });
+
+  test('manual: user input does not cancel the scroll to the top of a new page', async function (assert) {
+    const ready = cell(true);
+
+    this.owner.register('template:application', manualLayout(ready));
     setup(this.owner, { manual: true });
 
     await visit('/foo');
@@ -284,6 +365,6 @@ module('scroll-restoration', function (hooks) {
     ready.current = true;
     await settled();
 
-    assert.strictEqual(scroller().scrollTop, 300);
+    assert.strictEqual(scroller().scrollTop, 0);
   });
 });

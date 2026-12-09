@@ -43,4 +43,19 @@ Once `@properLinks` is installed and setup, you can use plain `<a>` tags for nav
 </template>
 ```
 
+## Links with a hash
 
+A link to another page can have a hash, such as `/4-routing/link#example`.
+The router drops the hash during a transition, so `@properLinks` puts it back on the URL when the transition ends.
+
+`@properLinks` does not scroll.
+Add [`@scrollRestoration`](/4-routing/scroll-restoration) to scroll to the element for the hash, to start new pages at the top, and to restore the position on back and forward.
+
+```js
+import { properLinks } from "ember-primitives/proper-links";
+import { scrollRestoration } from "ember-primitives/scroll-restoration";
+
+@properLinks
+@scrollRestoration
+export default class Router extends EmberRouter {}
+```

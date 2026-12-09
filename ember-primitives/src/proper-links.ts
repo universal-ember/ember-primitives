@@ -124,7 +124,11 @@ export function handle(
     if (routeInfo) {
       event.preventDefault();
 
-      router.transitionTo(withoutRootURL);
+      const transition = router.transitionTo(withoutRootURL);
+
+      if (url.hash) {
+        void transition.followRedirects().then(() => keepHash(url));
+      }
 
       return false;
     }
@@ -135,4 +139,20 @@ export function handle(
 
     throw e;
   }
+}
+
+/**
+ * The router drops the hash from the URL.
+ * Put the hash back, so that the URL is the URL of the link,
+ * and so that `@scrollRestoration` can scroll to the element.
+ *
+ * Only when the browser URL is the link's page:
+ * a redirect, or a location that does not use the path, has no place for the hash.
+ */
+function keepHash(url: URL) {
+  if (window.location.hash) return;
+  if (window.location.pathname !== url.pathname) return;
+  if (window.location.search !== url.search) return;
+
+  window.history.replaceState(window.history.state, '', url.hash);
 }

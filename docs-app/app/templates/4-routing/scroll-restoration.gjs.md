@@ -36,7 +36,28 @@ Import `scrollRestoration` and apply it to your Router.
   }
 ```
 
-It works together with [`@properLinks`](/4-routing/proper-links).
+## With `@properLinks`
+
+`@scrollRestoration` and [`@properLinks`](/4-routing/proper-links) are separate, and you can use one without the other.
+Most apps use both, in any order.
+
+```js
+import { properLinks } from "ember-primitives/proper-links";
+import { scrollRestoration } from "ember-primitives/scroll-restoration";
+
+@properLinks
+@scrollRestoration
+export default class Router extends EmberRouter {}
+```
+
+`@properLinks` makes a plain `<a>` transition in the app, and it keeps the hash of the link on the URL.
+`@scrollRestoration` then scrolls to the element for that hash.
+
+```hbs
+<a href="/docs/install#requirements">Requirements</a>
+```
+
+Without `@properLinks`, a transition that starts from the router, such as `router.transitionTo`, drops the hash, and the page starts at the top.
 
 ## A page that scrolls inside a container
 
@@ -83,7 +104,10 @@ It runs again when the value changes, and not when the value stays the same.
 {{restoreScroll @page}}
 ```
 
-If the user scrolls, touches, clicks, or types before `{{restoreScroll}}` renders, the scroll position does not change.
+On back and forward, if the user scrolls, touches, clicks, or types before `{{restoreScroll}}` renders, the saved position is not used.
+A new page always starts at the top, or at its hash target.
+
+`{{restoreScroll}}` does nothing when the router has no scroll restoration, so a shared layout can render it for all apps.
 
 ## How positions are saved
 

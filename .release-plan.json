@@ -2,8 +2,8 @@
   "solution": {
     "ember-primitives": {
       "impact": "minor",
-      "oldVersion": "0.65.0",
-      "newVersion": "0.66.0",
+      "oldVersion": "0.66.0",
+      "newVersion": "0.67.0",
       "tagName": "latest",
       "constraints": [
         {
@@ -14,14 +14,18 @@
       "pkgJSONPath": "./ember-primitives/package.json"
     },
     "@universal-ember/docs-support": {
-      "impact": "patch",
-      "oldVersion": "0.9.18",
-      "newVersion": "0.9.19",
+      "impact": "minor",
+      "oldVersion": "0.9.19",
+      "newVersion": "0.10.0",
       "tagName": "latest",
       "constraints": [
         {
           "impact": "patch",
           "reason": "Has dependency `workspace:^` on ember-primitives"
+        },
+        {
+          "impact": "minor",
+          "reason": "Appears in changelog section :rocket: Enhancement"
         }
       ],
       "pkgJSONPath": "./packages/docs-support/package.json"
@@ -30,5 +34,5 @@
       "oldVersion": "0.4.2"
     }
   },
-  "description": "## Release (2026-12-04)\n\n* ember-primitives 0.66.0 (minor)\n* @universal-ember/docs-support 0.9.19 (patch)\n\n#### :rocket: Enhancement\n* `ember-primitives`\n  * [#864](https://github.com/universal-ember/ember-primitives/pull/864) Update ember-element-helper to 1.0 ([@johanrd](https://github.com/johanrd))\n\n#### Committers: 1\n- Johan Røed ([@johanrd](https://github.com/johanrd))\n"
+  "description": "## Release (2026-12-09)\n\n* ember-primitives 0.67.0 (minor)\n* @universal-ember/docs-support 0.10.0 (minor)\n\n#### :rocket: Enhancement\n* `ember-primitives`, `@universal-ember/docs-support`\n  * [#866](https://github.com/universal-ember/ember-primitives/pull/866) Add ember-primitives/scroll-restoration ([@NullVoxPopuli](https://github.com/NullVoxPopuli))\n\n#### Committers: 1\n- [@NullVoxPopuli](https://github.com/NullVoxPopuli)\n"
 }

@@ -1,5 +1,17 @@
 # Changelog 
 
+## Release (2026-12-09)
+
+* ember-primitives 0.67.0 (minor)
+* @universal-ember/docs-support 0.10.0 (minor)
+
+#### :rocket: Enhancement
+* `ember-primitives`, `@universal-ember/docs-support`
+  * [#866](https://github.com/universal-ember/ember-primitives/pull/866) Add ember-primitives/scroll-restoration ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+
+#### Committers: 1
+- [@NullVoxPopuli](https://github.com/NullVoxPopuli)
+
 ## Release (2026-12-04)
 
 * ember-primitives 0.66.0 (minor)

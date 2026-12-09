@@ -150,10 +150,21 @@ export function setupScrollRestoration(router: RouterLike, options: Options = {}
   });
 }
 
-interface RestoreSignature {
+export interface RestoreScrollSignature {
   Args: {
-    Positional: unknown[];
+    Positional: [
+      /**
+       * The page content, or any value that changes when the content changes.
+       *
+       * The scroll position is applied again each time this value changes.
+       * Optional: without it, the position is applied when the helper renders.
+       */
+      content?: unknown,
+    ];
   };
+  /**
+   * This helper returns nothing. It only scrolls the page.
+   */
   Return: undefined;
 }
 
@@ -176,10 +187,10 @@ interface RestoreSignature {
  * </template>
  * ```
  */
-export class restoreScroll extends Helper<RestoreSignature> {
+export class restoreScroll extends Helper<RestoreScrollSignature> {
   #last: unknown[] | undefined;
 
-  compute(positional: unknown[]): undefined {
+  compute(positional: [content?: unknown]): undefined {
     /**
      * An argument can be invalidated and keep its value,
      * for example while a loader still shows the previous page.

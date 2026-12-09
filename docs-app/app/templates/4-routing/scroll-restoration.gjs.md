@@ -140,4 +140,21 @@ export default class ApplicationRoute extends Route {
 <APIDocs @declaration="scroll-restoration" @name="Options" />
 <APIDocs @declaration="scroll-restoration" @name="scrollRestoration" />
 <APIDocs @declaration="scroll-restoration" @name="setupScrollRestoration" />
-<APIDocs @declaration="scroll-restoration" @name="restoreScroll" />
+
+### `restoreScroll`
+
+Applies the scroll position of the current visit. Only needed with `manual: true`.
+
+Pass the page content as `content`, so that the helper runs again when the content changes.
+
+```gjs live no-shadow
+import { HelperSignature } from "kolay";
+
+<template>
+  <HelperSignature
+    @package="ember-primitives"
+    @module="declarations/scroll-restoration"
+    @name="RestoreScrollSignature"
+  />
+</template>
+```

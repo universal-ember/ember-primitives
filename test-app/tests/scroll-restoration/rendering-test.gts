@@ -1,12 +1,14 @@
 import Controller from '@ember/controller';
+import Router from '@ember/routing/router';
 import { find, settled, triggerEvent, visit } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 import { setupApplicationTest } from 'ember-qunit';
 
+import { properLinks } from 'ember-primitives/proper-links';
 import { restoreScroll, setupScrollRestoration } from 'ember-primitives/scroll-restoration';
 import { cell } from 'ember-resources';
 
-import { getRouter, setupRouting } from 'ember-primitives/test-support';
+import { getRouter } from 'ember-primitives/test-support';
 
 import type Owner from '@ember/owner';
 import type { Options } from 'ember-primitives/scroll-restoration';
@@ -24,18 +26,44 @@ function scroller(): HTMLElement {
 }
 
 /**
- * The browser fires popstate before the router sees a back or forward visit.
+ * Real history traversal: the browser changes `history.state`,
+ * then fires popstate, then the router transitions.
  */
-async function back(url: string) {
-  window.dispatchEvent(new PopStateEvent('popstate'));
-  await visit(url);
+async function traverse(direction: 'back' | 'forward') {
+  const popped = new Promise((resolve) =>
+    window.addEventListener('popstate', resolve, { once: true })
+  );
+
+  history[direction]();
+  await popped;
+  await settled();
+}
+
+/**
+ * A link click: the router updates the URL after the transition ends.
+ */
+async function go(owner: Owner, url: string) {
+  await getRouter(owner).transitionTo(url);
+  await settled();
 }
 
 function setup(owner: Owner, options: Options = {}) {
-  setupRouting(owner, function () {
+  /**
+   * The history location updates the URL after the transition ends,
+   * as in an app.
+   */
+  @properLinks
+  class TestRouter extends Router {
+    location = 'history';
+    rootURL = '/';
+  }
+
+  TestRouter.map(function () {
     this.route('foo');
     this.route('bar');
   });
+
+  owner.register('router:main', TestRouter);
 
   setupScrollRestoration(getRouter(owner), { element: () => find('[data-scroller]'), ...options });
 }
@@ -43,7 +71,10 @@ function setup(owner: Owner, options: Options = {}) {
 module('scroll-restoration', function (hooks) {
   setupApplicationTest(hooks);
 
+  let testPageURL = '';
+
   hooks.beforeEach(function () {
+    testPageURL = location.href;
     sessionStorage.removeItem(STORAGE_KEY);
 
     this.owner.register(
@@ -60,6 +91,7 @@ module('scroll-restoration', function (hooks) {
   });
 
   hooks.afterEach(function () {
+    history.replaceState(null, '', testPageURL);
     sessionStorage.removeItem(STORAGE_KEY);
   });
 
@@ -69,7 +101,7 @@ module('scroll-restoration', function (hooks) {
     await visit('/foo');
     scroller().scrollTo(0, 500);
 
-    await visit('/bar');
+    await go(this.owner, '/bar');
 
     assert.strictEqual(scroller().scrollTop, 0);
   });
@@ -80,13 +112,13 @@ module('scroll-restoration', function (hooks) {
     await visit('/foo');
     scroller().scrollTo(0, 500);
 
-    await visit('/bar');
+    await go(this.owner, '/bar');
     scroller().scrollTo(0, 200);
 
-    await back('/foo');
+    await traverse('back');
     assert.strictEqual(scroller().scrollTop, 500, 'back to /foo');
 
-    await back('/bar');
+    await traverse('forward');
     assert.strictEqual(scroller().scrollTop, 200, 'forward to /bar');
   });
 
@@ -96,11 +128,11 @@ module('scroll-restoration', function (hooks) {
     await visit('/foo');
     scroller().scrollTo(0, 500);
 
-    await visit('/bar');
+    await go(this.owner, '/bar');
 
     const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? '{}') as Record<string, number>;
 
-    assert.strictEqual(saved['/foo'], 500);
+    assert.deepEqual(Object.values(saved), [500]);
   });
 
   test('a hash scrolls to its element', async function (assert) {
@@ -132,7 +164,7 @@ module('scroll-restoration', function (hooks) {
     await visit('/foo');
     scroller().scrollTo(0, 500);
 
-    await visit('/foo?sort=name');
+    await go(this.owner, '/foo?sort=name');
 
     assert.strictEqual(scroller().scrollTop, 500);
   });
@@ -160,7 +192,7 @@ module('scroll-restoration', function (hooks) {
     scroller().scrollTo(0, 500);
 
     ready.current = false;
-    await visit('/bar');
+    await go(this.owner, '/bar');
 
     assert.strictEqual(scroller().scrollTop, 500, 'unchanged before restoreScroll renders');
 
@@ -168,6 +200,57 @@ module('scroll-restoration', function (hooks) {
     await settled();
 
     assert.strictEqual(scroller().scrollTop, 0, 'at the top after restoreScroll renders');
+  });
+
+  test('manual: restoreScroll that renders with the new page', async function (assert) {
+    this.owner.register('template:bar', <template>{{restoreScroll}}</template>);
+
+    setup(this.owner, { manual: true });
+
+    await visit('/foo');
+    scroller().scrollTo(0, 500);
+
+    await go(this.owner, '/bar');
+
+    assert.strictEqual(scroller().scrollTop, 0);
+  });
+
+  test('manual: restoreScroll runs again when its argument changes', async function (assert) {
+    const content = cell('foo');
+    const loading = cell(false);
+    /**
+     * Like a loader that keeps the previous page while the next one loads.
+     */
+    const latest = (_isLoading: boolean, value: string) => value;
+
+    this.owner.register(
+      'template:application',
+      <template>
+        <div data-scroller style="height: 100px; overflow: auto;">
+          <div style="height: 5000px;">
+            {{outlet}}
+            {{restoreScroll (latest loading.current content.current)}}
+          </div>
+        </div>
+      </template>
+    );
+
+    setup(this.owner, { manual: true });
+
+    await visit('/foo');
+    scroller().scrollTo(0, 500);
+
+    await go(this.owner, '/bar');
+
+    loading.current = true;
+    await settled();
+
+    assert.strictEqual(scroller().scrollTop, 500, 'unchanged while the old content is shown');
+
+    content.current = 'bar';
+    await settled();
+
+    assert.strictEqual(scroller().scrollTop, 0, 'at the top when the new content renders');
   });
 
   test('manual: user input before restoreScroll renders cancels the restore', async function (assert) {
@@ -193,7 +276,7 @@ module('scroll-restoration', function (hooks) {
     scroller().scrollTo(0, 500);
 
     ready.current = false;
-    await visit('/bar');
+    await go(this.owner, '/bar');
 
     scroller().scrollTo(0, 300);
     await triggerEvent(scroller(), 'wheel');

@@ -76,6 +76,13 @@ import { restoreScroll } from "ember-primitives/scroll-restoration";
 </template>
 ```
 
+If one template shows each page, pass the page content to `{{restoreScroll}}`.
+It runs again when the value changes, and not when the value stays the same.
+
+```hbs
+{{restoreScroll @page}}
+```
+
 If the user scrolls, touches, clicks, or types before `{{restoreScroll}}` renders, the scroll position does not change.
 
 ## How positions are saved

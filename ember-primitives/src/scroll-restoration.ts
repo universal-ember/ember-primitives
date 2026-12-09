@@ -159,7 +159,7 @@ interface RestoreSignature {
  * Only needed with `manual: true`.
  * Render it after the page content, so the page is tall enough to scroll.
  *
- * Arguments are ignored. Pass the page content to run it again for each page.
+ * Pass the page content, so that it runs again when the content changes.
  *
  * ```gjs
  * import { restoreScroll } from 'ember-primitives/scroll-restoration';
@@ -171,7 +171,17 @@ interface RestoreSignature {
  * ```
  */
 export class restoreScroll extends Helper<RestoreSignature> {
-  compute(): undefined {
+  #last: unknown[] | undefined;
+
+  compute(positional: unknown[]): undefined {
+    /**
+     * An argument can be invalidated and keep its value,
+     * for example while a loader still shows the previous page.
+     */
+    if (this.#last && sameValues(this.#last, positional)) return;
+
+    this.#last = Array.from(positional);
+
     const owner = getOwner(this);
 
     assert('restoreScroll requires an owner', owner);
@@ -371,6 +381,12 @@ function entryKey(url: string): string {
   }
 
   return url;
+}
+
+function sameValues(a: unknown[], b: unknown[]): boolean {
+  if (a.length !== b.length) return false;
+
+  return a.every((value, index) => Object.is(value, b[index]));
 }
 
 function read(): Map<string, number> {

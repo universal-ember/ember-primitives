@@ -17,6 +17,16 @@ const Toggle: TOC<{
   </@toggle>
 </template>;
 
+/**
+ * The element that scrolls the page.
+ *
+ * The mobile menu wrapper scrolls, not the document,
+ * so pass this to `@scrollRestoration` as `element`.
+ */
+export function scrollElement(): Element | null {
+  return document.querySelector('.mobile-menu-wrapper');
+}
+
 export const ResponsiveMenuLayout: TOC<{
   Blocks: {
     content: [];

@@ -1,6 +1,7 @@
 import { tracked } from '@glimmer/tracking';
 
 import { modifier } from 'ember-modifier';
+import { restoreScroll } from 'ember-primitives/scroll-restoration';
 import { Page } from 'kolay/components';
 
 import { Article } from './article.gts';
@@ -14,10 +15,6 @@ import type { TOC } from '@ember/component/template-only';
 // before initial rending and chunk loading finishes
 function removeLoader() {
   document.querySelector('#initial-loader')?.remove();
-}
-
-function resetScroll(..._args: unknown[]) {
-  document.querySelector('html')?.scrollTo(0, 0);
 }
 
 const isScrolled = tracked(false);
@@ -154,7 +151,7 @@ export const PageLayout: TOC<{
             <:success as |prose|>
               <prose />
               {{(removeLoader)}}
-              {{resetScroll prose}}
+              {{restoreScroll prose}}
             </:success>
           </Page>
         </Article>

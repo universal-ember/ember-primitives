@@ -163,7 +163,7 @@ export interface RestoreScrollSignature {
     ];
   };
   /**
-   * This helper returns nothing. It only scrolls the page.
+   * Nothing to render: the effect is the scroll position.
    */
   Return: undefined;
 }

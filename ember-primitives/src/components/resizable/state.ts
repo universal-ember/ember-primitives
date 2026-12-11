@@ -66,14 +66,36 @@ function isCollapsed(panel: HTMLElement): boolean {
   return isCollapsible(panel) && panel.hasAttribute('data-collapsed');
 }
 
+/**
+ * A collapsed panel is 0 wide, but its content can still take focus,
+ * so it is `inert` until it opens again.
+ */
 function setCollapsed(panel: HTMLElement, collapsed: boolean): void {
   if (collapsed === panel.hasAttribute('data-collapsed')) return;
 
-  if (collapsed) {
-    panel.setAttribute('data-collapsed', '');
+  panel.toggleAttribute('data-collapsed', collapsed);
+  panel.inert = collapsed;
+}
+
+/**
+ * Called when a user collapses or restores a panel (Enter or a drag),
+ * so a panel with `@collapsed` can keep its owner in sync.
+ */
+const collapseListeners = new WeakMap<HTMLElement, (collapsed: boolean) => void>();
+
+export function onCollapsedChange(
+  panel: HTMLElement,
+  listener: ((collapsed: boolean) => void) | undefined
+): void {
+  if (listener) {
+    collapseListeners.set(panel, listener);
   } else {
-    panel.removeAttribute('data-collapsed');
+    collapseListeners.delete(panel);
   }
+}
+
+function announceCollapse(panel: HTMLElement, collapsed: boolean): void {
+  collapseListeners.get(panel)?.(collapsed);
 }
 
 /**
@@ -387,6 +409,21 @@ export class GroupState {
     let specifiedTotal = 0;
 
     for (const panel of panels) {
+      if (isCollapsed(panel) && !this.#sizes.has(panel)) {
+        /**
+         * Collapsed before its first layout, as with `@collapsed`:
+         * it starts at 0, and opens at its requested size.
+         */
+        const requested = requestedSizeOf(panel);
+
+        if (requested !== undefined && !this.#previousSizes.has(panel)) {
+          this.#previousSizes.set(panel, requested);
+        }
+
+        computed.set(panel, 0);
+        continue;
+      }
+
       const preferred = this.#sizes.get(panel) ?? requestedSizeOf(panel);
 
       if (preferred === undefined) {
@@ -616,12 +653,11 @@ export class GroupState {
       return;
     }
 
-    if (prevCollapsible) {
-      if (target === 0 && !isCollapsed(prev)) {
-        this.#previousSizes.set(prev, basePrevSize);
-      }
+    if (prevCollapsible && (target === 0) !== isCollapsed(prev)) {
+      if (target === 0) this.#previousSizes.set(prev, basePrevSize);
 
       setCollapsed(prev, target === 0);
+      announceCollapse(prev, target === 0);
     }
 
     this.#sizes.set(prev, target);
@@ -786,30 +822,72 @@ export class GroupState {
   #toggleCollapse(prev: HTMLElement, next: HTMLElement, members: Members): void {
     if (!isCollapsible(prev)) return;
 
-    this.#syncSizesFromDOM(members.panels);
+    const collapsed = !isCollapsed(prev);
 
-    const prevSize = this.#sizes.get(prev) ?? 0;
-    const nextSize = this.#sizes.get(next) ?? 0;
+    if (this.#collapse(prev, next, collapsed, members)) announceCollapse(prev, collapsed);
+  }
 
-    if (isCollapsed(prev)) {
-      const preferred =
-        this.#previousSizes.get(prev) ?? requestedSizeOf(prev) ?? Math.max(minSizeOf(prev), 10);
-      const available = nextSize - minSizeOf(next);
-      const restored = Math.min(preferred, available);
+  /**
+   * For `@collapsed`: collapses or restores any collapsible panel.
+   * It gives its space to the panel after it,
+   * or to the panel before it when it is the last one.
+   */
+  setCollapsed(panel: HTMLElement, collapsed: boolean): void {
+    if (!isCollapsible(panel) || collapsed === isCollapsed(panel)) return;
 
-      if (restored <= 0) return;
+    const members = this.#members();
+    const index = members.panels.indexOf(panel);
 
-      setCollapsed(prev, false);
-      this.#sizes.set(prev, restored);
-      this.#sizes.set(next, nextSize - restored);
-    } else {
-      this.#previousSizes.set(prev, prevSize);
-      setCollapsed(prev, true);
-      this.#sizes.set(prev, 0);
-      this.#sizes.set(next, nextSize + prevSize);
+    /**
+     * Before the first layout, the layout starts the panel at 0.
+     */
+    if (!this.element || index === -1 || !this.#sizes.has(panel)) {
+      setCollapsed(panel, collapsed);
+
+      return;
     }
 
-    this.#apply([prev, next], members);
+    const neighbor = members.panels[index + 1] ?? members.panels[index - 1];
+
+    if (neighbor) this.#collapse(panel, neighbor, collapsed, members);
+  }
+
+  /**
+   * The neighbor takes the space of the panel, or gives it back.
+   * Returns false when the neighbor has no space to give.
+   */
+  #collapse(
+    panel: HTMLElement,
+    neighbor: HTMLElement,
+    collapsed: boolean,
+    members: Members
+  ): boolean {
+    this.#syncSizesFromDOM(members.panels);
+
+    const size = this.#sizes.get(panel) ?? 0;
+    const neighborSize = this.#sizes.get(neighbor) ?? 0;
+
+    if (collapsed) {
+      this.#previousSizes.set(panel, size);
+      setCollapsed(panel, true);
+      this.#sizes.set(panel, 0);
+      this.#sizes.set(neighbor, neighborSize + size);
+    } else {
+      const preferred =
+        this.#previousSizes.get(panel) ?? requestedSizeOf(panel) ?? Math.max(minSizeOf(panel), 10);
+      const available = neighborSize - minSizeOf(neighbor);
+      const restored = Math.min(preferred, available);
+
+      if (restored <= 0) return false;
+
+      setCollapsed(panel, false);
+      this.#sizes.set(panel, restored);
+      this.#sizes.set(neighbor, neighborSize - restored);
+    }
+
+    this.#apply([panel, neighbor], members);
     this.#notify(members.panels);
+
+    return true;
   }
 }

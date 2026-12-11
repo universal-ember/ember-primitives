@@ -453,6 +453,130 @@ module('Rendering | <Resizable>', function (hooks) {
       assert.dom('[data-test-a]').doesNotHaveAttribute('data-collapsed');
     });
 
+    test('@collapsed collapses and restores a panel after the handle', async function (assert) {
+      class State {
+        @tracked closed = false;
+      }
+
+      const state = new State();
+
+      await render(
+        <template>
+          {{! template-lint-disable no-inline-styles }}
+          <div style="width: 508px; height: 200px;">
+            <Resizable>
+              <Panel data-test-a>a</Panel>
+              <Handle data-test-handle />
+              <Panel
+                @collapsible={{true}}
+                @collapsed={{state.closed}}
+                @size={{30}}
+                data-test-b
+              ><button type="button">in b</button></Panel>
+            </Resizable>
+          </div>
+        </template>
+      );
+
+      const total = widthOf('[data-test-a]') + widthOf('[data-test-b]');
+
+      assert.ok(closeTo(widthOf('[data-test-b]'), total * 0.3), 'b starts at its @size');
+
+      state.closed = true;
+      await settled();
+
+      assert.dom('[data-test-b]').hasAttribute('data-collapsed').hasAttribute('inert');
+      assert.ok(widthOf('[data-test-b]') < 5, 'b is visually collapsed');
+      assert.ok(closeTo(widthOf('[data-test-a]'), total), 'a takes the space of b');
+      assert.dom('[data-test-handle]').hasAria('valuenow', '100');
+
+      state.closed = false;
+      await settled();
+
+      assert.dom('[data-test-b]').doesNotHaveAttribute('data-collapsed');
+      assert.dom('[data-test-b]').doesNotHaveAttribute('inert');
+      assert.ok(closeTo(widthOf('[data-test-b]'), total * 0.3), 'b gets its size back');
+    });
+
+    test('@collapsed on the first render starts the panel at 0', async function (assert) {
+      class State {
+        @tracked closed = true;
+      }
+
+      const state = new State();
+
+      await render(
+        <template>
+          {{! template-lint-disable no-inline-styles }}
+          <div style="width: 508px; height: 200px;">
+            <Resizable>
+              <Panel
+                @collapsible={{true}}
+                @collapsed={{state.closed}}
+                @size={{25}}
+                data-test-a
+              >a</Panel>
+              <Handle data-test-handle />
+              <Panel data-test-b>b</Panel>
+            </Resizable>
+          </div>
+        </template>
+      );
+
+      const total = widthOf('[data-test-a]') + widthOf('[data-test-b]');
+
+      assert.dom('[data-test-a]').hasAttribute('data-collapsed');
+      assert.dom('[data-test-handle]').hasAria('valuenow', '0');
+
+      state.closed = false;
+      await settled();
+
+      assert.dom('[data-test-handle]').hasAria('valuenow', '25');
+      assert.ok(closeTo(widthOf('[data-test-a]'), total * 0.25), 'a opens at its @size');
+    });
+
+    test('@onCollapsedChange reports Enter and drags, not @collapsed', async function (assert) {
+      class State {
+        @tracked closed = false;
+      }
+
+      const state = new State();
+      const changed = (collapsed: boolean) => assert.step(`collapsed: ${collapsed}`);
+
+      await render(
+        <template>
+          {{! template-lint-disable no-inline-styles }}
+          <div style="width: 508px; height: 200px;">
+            <Resizable>
+              <Panel
+                @collapsible={{true}}
+                @collapsed={{state.closed}}
+                @onCollapsedChange={{changed}}
+                @minSize={{20}}
+                data-test-a
+              >a</Panel>
+              <Handle data-test-handle />
+              <Panel data-test-b>b</Panel>
+            </Resizable>
+          </div>
+        </template>
+      );
+
+      const total = widthOf('[data-test-a]') + widthOf('[data-test-b]');
+
+      await triggerKeyEvent('[data-test-handle]', 'keydown', 'Enter');
+      await triggerKeyEvent('[data-test-handle]', 'keydown', 'Enter');
+      await drag('[data-test-handle]', { from: total / 2, to: 0 });
+
+      state.closed = false;
+      await settled();
+      state.closed = true;
+      await settled();
+
+      assert.verifySteps(['collapsed: true', 'collapsed: false', 'collapsed: true']);
+      assert.dom('[data-test-a]').hasAttribute('data-collapsed');
+    });
+
     test('Enter does nothing when the panel is not collapsible', async function (assert) {
       await render(
         <template>

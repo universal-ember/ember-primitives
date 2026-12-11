@@ -6,7 +6,7 @@ import { on } from "@ember/modifier";
 import { modifier } from "ember-modifier";
 
 import { Consume, Provide } from "../dom-context.gts";
-import { GroupState } from "./resizable/state.ts";
+import { GroupState, onCollapsedChange } from "./resizable/state.ts";
 
 import type { Orientation } from "./resizable/state.ts";
 import type { TOC } from "@ember/component/template-only";
@@ -39,6 +39,20 @@ export interface PanelSignature {
      * While collapsed, the panel has a `data-collapsed` attribute.
      */
     collapsible?: boolean;
+    /**
+     * Collapses (`true`) or restores (`false`) a `@collapsible` panel,
+     * as Enter on its handle does. Use it for a button that shows and hides a sidebar.
+     *
+     * Any panel can use it, not only the one before a handle:
+     * the panel after it takes the space, or the one before it when it is the last panel.
+     * Only a change of the value does something, so Enter and drags still work.
+     */
+    collapsed?: boolean;
+    /**
+     * Called when a user collapses or restores the panel with Enter or a drag.
+     * Not called for a change of `@collapsed`.
+     */
+    onCollapsedChange?: (collapsed: boolean) => void;
   };
   Blocks: {
     default: [];
@@ -58,20 +72,48 @@ function nextPanelId(): string {
   return `ember-primitives__resizable__panel--${panelId++}`;
 }
 
+/**
+ * The last `@collapsed` value of each panel.
+ * A render with the same value does not undo an Enter or a drag.
+ */
+const lastCollapsed = new WeakMap<HTMLElement, boolean | undefined>();
+
+const collapse = modifier<{
+  Element: HTMLElement;
+  Args: {
+    Positional: [
+      state: GroupState,
+      collapsed: boolean | undefined,
+      onChange: ((collapsed: boolean) => void) | undefined,
+    ];
+  };
+}>((element, [state, collapsed, onChange]) => {
+  onCollapsedChange(element, onChange);
+
+  if (collapsed !== undefined && collapsed !== lastCollapsed.get(element)) {
+    state.setCollapsed(element, collapsed);
+  }
+
+  lastCollapsed.set(element, collapsed);
+});
+
 export const Panel: TOC<PanelSignature> = <template>
-  <div
-    class="ember-primitives__resizable__panel"
-    data-min-size={{@minSize}}
-    data-max-size={{@maxSize}}
-    data-size={{@size}}
-    data-collapsible={{if @collapsible "true"}}
-    ...attributes
-    {{! after ...attributes: the id is component-owned (the handles'
-        aria-controls depends on it being present and unique) }}
-    id={{(nextPanelId)}}
-  >
-    {{yield}}
-  </div>
+  <Consume @key={{GroupState}} as |ctx|>
+    <div
+      class="ember-primitives__resizable__panel"
+      data-min-size={{@minSize}}
+      data-max-size={{@maxSize}}
+      data-size={{@size}}
+      data-collapsible={{if @collapsible "true"}}
+      {{collapse ctx.data @collapsed @onCollapsedChange}}
+      ...attributes
+      {{! after ...attributes: the id is component-owned (the handles'
+          aria-controls depends on it being present and unique) }}
+      id={{(nextPanelId)}}
+    >
+      {{yield}}
+    </div>
+  </Consume>
 </template>;
 
 export interface HandleSignature {

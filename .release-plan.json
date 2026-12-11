@@ -1,34 +1,24 @@
 {
   "solution": {
     "ember-primitives": {
-      "impact": "minor",
-      "oldVersion": "0.67.0",
-      "newVersion": "0.68.0",
+      "impact": "patch",
+      "oldVersion": "0.68.0",
+      "newVersion": "0.68.1",
       "tagName": "latest",
       "constraints": [
         {
-          "impact": "minor",
-          "reason": "Appears in changelog section :rocket: Enhancement"
+          "impact": "patch",
+          "reason": "Appears in changelog section :bug: Bug Fix"
         }
       ],
       "pkgJSONPath": "./ember-primitives/package.json"
     },
     "@universal-ember/docs-support": {
-      "impact": "patch",
-      "oldVersion": "0.10.0",
-      "newVersion": "0.10.1",
-      "tagName": "latest",
-      "constraints": [
-        {
-          "impact": "patch",
-          "reason": "Has dependency `workspace:^` on ember-primitives"
-        }
-      ],
-      "pkgJSONPath": "./packages/docs-support/package.json"
+      "oldVersion": "0.10.1"
     },
     "which-heading-do-i-need": {
       "oldVersion": "0.4.2"
     }
   },
-  "description": "## Release (2026-12-11)\n\n* ember-primitives 0.68.0 (minor)\n* @universal-ember/docs-support 0.10.1 (patch)\n\n#### :rocket: Enhancement\n* `ember-primitives`\n  * [#869](https://github.com/universal-ember/ember-primitives/pull/869) Resizable: @collapsed and @onCollapsedChange on Panel ([@NullVoxPopuli](https://github.com/NullVoxPopuli))\n\n#### Committers: 1\n- [@NullVoxPopuli](https://github.com/NullVoxPopuli)\n"
+  "description": "## Release (2026-12-11)\n\n* ember-primitives 0.68.1 (patch)\n\n#### :bug: Bug Fix\n* `ember-primitives`\n  * [#871](https://github.com/universal-ember/ember-primitives/pull/871) Menu: close the menu when focus leaves it ([@NullVoxPopuli](https://github.com/NullVoxPopuli))\n\n#### Committers: 1\n- [@NullVoxPopuli](https://github.com/NullVoxPopuli)\n"
 }

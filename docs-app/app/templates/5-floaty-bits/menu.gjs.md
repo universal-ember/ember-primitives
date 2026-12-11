@@ -320,6 +320,7 @@ Disabled items stay in the keyboard order. <kbd>Space</kbd> and <kbd>Enter</kbd>
 | <kbd>ArrowDown</kbd> <kbd>ArrowRight</kbd> | When `Content` is open, moves to the next item.                                                                                |
 |  <kbd>ArrowUp</kbd> <kbd>ArrowLeft</kbd>   | When `Content` is open, moves to the previous item.                                                                            |
 |               <kbd>Esc</kbd>               | Closes the menu and moves focus to `Trigger`.                                                                                  |
+|    <kbd>Tab</kbd> <kbd>Shift+Tab</kbd>     | When focus is on an `Item`, closes the menu and moves focus to the next or previous element on the page.                       |
 
 ## Migrating from <= v0.55
 

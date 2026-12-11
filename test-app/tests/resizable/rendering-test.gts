@@ -623,6 +623,72 @@ module('Rendering | <Resizable>', function (hooks) {
       assert.ok(closeTo(a, c), `a (${a}px) and c (${c}px) are the same size`);
     });
 
+    test('a panel added with a size gets that size; the others shrink to make room', async function (assert) {
+      class State {
+        @tracked showThird = false;
+      }
+
+      const state = new State();
+
+      await render(
+        <template>
+          {{! template-lint-disable no-inline-styles }}
+          <div style="width: 508px; height: 200px;">
+            <Resizable>
+              <Panel data-test-a>a</Panel>
+              <Handle data-test-handle />
+              <Panel data-test-b>b</Panel>
+              {{#if state.showThird}}
+                <Handle data-test-handle-2 />
+                <Panel @size={{40}} data-test-c>c</Panel>
+              {{/if}}
+            </Resizable>
+          </div>
+        </template>
+      );
+
+      assert.dom('[data-test-handle]').hasAria('valuenow', '50');
+
+      state.showThird = true;
+      await settled();
+
+      assert.dom('[data-test-handle]').hasAria('valuenow', '30', 'a shrinks from 50 to 30');
+      assert.dom('[data-test-handle-2]').hasAria('valuenow', '30', 'b shrinks from 50 to 30');
+
+      const a = widthOf('[data-test-a]');
+      const c = widthOf('[data-test-c]');
+
+      assert.ok(closeTo(c, (a * 40) / 30), `c (${c}px) is 40%, next to a (${a}px) at 30%`);
+    });
+
+    test('a panel added with a size respects its maxSize', async function (assert) {
+      class State {
+        @tracked showSecond = false;
+      }
+
+      const state = new State();
+
+      await render(
+        <template>
+          {{! template-lint-disable no-inline-styles }}
+          <div style="width: 508px; height: 200px;">
+            <Resizable>
+              <Panel data-test-a>a</Panel>
+              {{#if state.showSecond}}
+                <Handle data-test-handle />
+                <Panel @size={{90}} @maxSize={{60}} data-test-b>b</Panel>
+              {{/if}}
+            </Resizable>
+          </div>
+        </template>
+      );
+
+      state.showSecond = true;
+      await settled();
+
+      assert.dom('[data-test-handle]').hasAria('valuenow', '40', 'b takes its maxSize, 60');
+    });
+
     test('removing a panel gives its space back proportionally', async function (assert) {
       class State {
         @tracked showThird = true;

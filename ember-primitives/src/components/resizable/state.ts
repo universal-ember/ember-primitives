@@ -385,9 +385,12 @@ export class GroupState {
     const computed = new Map<HTMLElement, number>();
     const unspecified: HTMLElement[] = [];
     let specifiedTotal = 0;
+    let knownTotal = 0;
+    let joinedTotal = 0;
 
     for (const panel of panels) {
-      const preferred = this.#sizes.get(panel) ?? requestedSizeOf(panel);
+      const known = this.#sizes.get(panel);
+      const preferred = known ?? requestedSizeOf(panel);
 
       if (preferred === undefined) {
         unspecified.push(panel);
@@ -400,6 +403,25 @@ export class GroupState {
 
       computed.set(panel, size);
       specifiedTotal += size;
+
+      if (known === undefined) joinedTotal += size;
+      else knownTotal += size;
+    }
+
+    /**
+     * A panel that joins with a requested size gets that size, and the
+     * panels that were already laid out shrink to make room. Without
+     * this, the normalize step below would shrink the new panel too.
+     * On the first layout no panel is known yet, so this does nothing.
+     */
+    if (joinedTotal > 0 && knownTotal > 0 && knownTotal + joinedTotal > 100) {
+      const scale = Math.max(100 - joinedTotal, 0) / knownTotal;
+
+      for (const [panel, size] of computed) {
+        if (this.#sizes.has(panel)) computed.set(panel, size * scale);
+      }
+
+      specifiedTotal = 100;
     }
 
     if (unspecified.length > 0) {

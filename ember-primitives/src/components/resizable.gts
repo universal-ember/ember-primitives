@@ -29,6 +29,9 @@ export interface PanelSignature {
     /**
      * The initial size (in % of the group).
      * Panels without a size share the remaining space equally.
+     *
+     * A panel that is added to a group that is already rendered also
+     * gets this size; the other panels shrink to make room.
      */
     size?: number;
     /**

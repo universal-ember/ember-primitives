@@ -476,6 +476,75 @@ import { Resizable, Panel, Handle } from 'ember-primitives/components/resizable'
 
 </div>
 
+### With a button
+
+`@collapsed` collapses and restores a `@collapsible` panel from your own state, such as a button that shows and hides a file list. The panel keeps its size while it is collapsed, and its content keeps its state.
+
+Any panel can use `@collapsed`, also the last one: the panel next to it takes the space. A collapsed panel is `inert`, so <kbd>Tab</kbd> skips its content.
+
+<kbd>Enter</kbd> and drags collapse only the panel before a handle. For such a panel, `@onCollapsedChange` tells you when a user collapses or restores it, so your state can follow.
+
+<div class="featured-demo auto-height">
+
+```gjs live preview no-shadow
+import { tracked } from '@glimmer/tracking';
+import { on } from '@ember/modifier';
+import { Resizable, Panel, Handle } from 'ember-primitives/components/resizable';
+
+const filesOpen = tracked(true);
+const toggleFiles = () => filesOpen.set(!filesOpen.value);
+const not = (value) => !value;
+
+<template>
+  <button type="button" aria-pressed={{if filesOpen.value "true" "false"}} {{on "click" toggleFiles}}>
+    Files
+  </button>
+  <div class="rz-collapse">
+    <Resizable>
+      <Panel><div class="rz-pane">editor</div></Panel>
+      <Handle aria-label="Resize the file list" />
+      <Panel
+        @collapsible={{true}}
+        @collapsed={{not filesOpen.value}}
+        @minSize={{20}}
+        @size={{30}}
+      >
+        <div class="rz-pane">files</div>
+      </Panel>
+    </Resizable>
+  </div>
+  <style>
+    /* styles for the demo, not required */
+    .rz-collapse {
+      height: 180px;
+      border: 1px solid gray;
+    }
+    .rz-collapse .rz-pane {
+      display: grid;
+      place-items: center;
+      height: 100%;
+      font-family: monospace;
+      text-align: center;
+    }
+    .rz-collapse [data-collapsed] {
+      border-right: 4px solid dodgerblue;
+    }
+    .rz-collapse .ember-primitives__resizable__handle {
+      background: gray;
+      opacity: 0.4;
+    }
+    .rz-collapse .ember-primitives__resizable__handle:hover,
+    .rz-collapse .ember-primitives__resizable__handle:focus-visible,
+    .rz-collapse .ember-primitives__resizable__handle[data-resizing] {
+      opacity: 1;
+      background: dodgerblue;
+    }
+  </style>
+</template>
+```
+
+</div>
+
 ## Adding, removing, and splitting panels
 
 Panels are discovered from the DOM, so managing a layout is just managing what you render: `{{#each}}` over your own state, add or remove entries, nest a `<Resizable>` for a split.

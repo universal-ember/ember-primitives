@@ -2,6 +2,17 @@
 
 ## Release (2026-12-11)
 
+* ember-primitives 0.68.1 (patch)
+
+#### :bug: Bug Fix
+* `ember-primitives`
+  * [#871](https://github.com/universal-ember/ember-primitives/pull/871) Menu: close the menu when focus leaves it ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+
+#### Committers: 1
+- [@NullVoxPopuli](https://github.com/NullVoxPopuli)
+
+## Release (2026-12-11)
+
 * ember-primitives 0.68.0 (minor)
 * @universal-ember/docs-support 0.10.1 (patch)
 

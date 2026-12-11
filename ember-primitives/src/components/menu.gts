@@ -234,13 +234,48 @@ const installContent = eModifier<{
     }
   }
 
+  /**
+   * A press on the trigger moves focus to it before the click toggles the menu.
+   * The click must do the closing, or it opens the menu again.
+   */
+  let pressingTrigger = false;
+
+  function onTriggerMousedown() {
+    pressingTrigger = true;
+  }
+
+  function onDocumentMouseup() {
+    pressingTrigger = false;
+  }
+
+  /**
+   * Focus that leaves the menu closes it, as Tab and Shift+Tab do in the APG menu pattern.
+   * Tabster moves focus on Tab and stops the keydown event, so a key listener does not see it.
+   */
+  function onFocusout(e: FocusEvent) {
+    const next = e.relatedTarget as Node | null;
+
+    if (!isOpen.current || !next || element.contains(next)) return;
+    if (pressingTrigger && triggerElement.current?.contains(next)) return;
+
+    isOpen.current = false;
+  }
+
+  const trigger = triggerElement.current;
+
   document.addEventListener("click", onDocumentClick);
   document.addEventListener("keydown", onDocumentKeydown);
+  document.addEventListener("mouseup", onDocumentMouseup);
+  trigger?.addEventListener("mousedown", onTriggerMousedown);
+  element.addEventListener("focusout", onFocusout);
 
   return () => {
     element.removeEventListener("toggle", onToggle as EventListener);
     document.removeEventListener("click", onDocumentClick);
     document.removeEventListener("keydown", onDocumentKeydown);
+    document.removeEventListener("mouseup", onDocumentMouseup);
+    trigger?.removeEventListener("mousedown", onTriggerMousedown);
+    element.removeEventListener("focusout", onFocusout);
   };
 });
 

@@ -2,8 +2,8 @@
   "solution": {
     "ember-primitives": {
       "impact": "minor",
-      "oldVersion": "0.66.0",
-      "newVersion": "0.67.0",
+      "oldVersion": "0.67.0",
+      "newVersion": "0.68.0",
       "tagName": "latest",
       "constraints": [
         {
@@ -14,18 +14,14 @@
       "pkgJSONPath": "./ember-primitives/package.json"
     },
     "@universal-ember/docs-support": {
-      "impact": "minor",
-      "oldVersion": "0.9.19",
-      "newVersion": "0.10.0",
+      "impact": "patch",
+      "oldVersion": "0.10.0",
+      "newVersion": "0.10.1",
       "tagName": "latest",
       "constraints": [
         {
           "impact": "patch",
           "reason": "Has dependency `workspace:^` on ember-primitives"
-        },
-        {
-          "impact": "minor",
-          "reason": "Appears in changelog section :rocket: Enhancement"
         }
       ],
       "pkgJSONPath": "./packages/docs-support/package.json"
@@ -34,5 +30,5 @@
       "oldVersion": "0.4.2"
     }
   },
-  "description": "## Release (2026-12-09)\n\n* ember-primitives 0.67.0 (minor)\n* @universal-ember/docs-support 0.10.0 (minor)\n\n#### :rocket: Enhancement\n* `ember-primitives`, `@universal-ember/docs-support`\n  * [#866](https://github.com/universal-ember/ember-primitives/pull/866) Add ember-primitives/scroll-restoration ([@NullVoxPopuli](https://github.com/NullVoxPopuli))\n\n#### Committers: 1\n- [@NullVoxPopuli](https://github.com/NullVoxPopuli)\n"
+  "description": "## Release (2026-12-11)\n\n* ember-primitives 0.68.0 (minor)\n* @universal-ember/docs-support 0.10.1 (patch)\n\n#### :rocket: Enhancement\n* `ember-primitives`\n  * [#869](https://github.com/universal-ember/ember-primitives/pull/869) Resizable: @collapsed and @onCollapsedChange on Panel ([@NullVoxPopuli](https://github.com/NullVoxPopuli))\n\n#### Committers: 1\n- [@NullVoxPopuli](https://github.com/NullVoxPopuli)\n"
 }

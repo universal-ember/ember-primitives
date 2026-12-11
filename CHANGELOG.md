@@ -1,5 +1,17 @@
 # Changelog 
 
+## Release (2026-12-11)
+
+* ember-primitives 0.68.0 (minor)
+* @universal-ember/docs-support 0.10.1 (patch)
+
+#### :rocket: Enhancement
+* `ember-primitives`
+  * [#869](https://github.com/universal-ember/ember-primitives/pull/869) Resizable: @collapsed and @onCollapsedChange on Panel ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+
+#### Committers: 1
+- [@NullVoxPopuli](https://github.com/NullVoxPopuli)
+
 ## Release (2026-12-09)
 
 * ember-primitives 0.67.0 (minor)

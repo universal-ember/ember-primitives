@@ -2,8 +2,8 @@
   "solution": {
     "ember-primitives": {
       "impact": "patch",
-      "oldVersion": "0.68.0",
-      "newVersion": "0.68.1",
+      "oldVersion": "0.68.1",
+      "newVersion": "0.68.2",
       "tagName": "latest",
       "constraints": [
         {
@@ -20,5 +20,5 @@
       "oldVersion": "0.4.2"
     }
   },
-  "description": "## Release (2026-12-11)\n\n* ember-primitives 0.68.1 (patch)\n\n#### :bug: Bug Fix\n* `ember-primitives`\n  * [#871](https://github.com/universal-ember/ember-primitives/pull/871) Menu: close the menu when focus leaves it ([@NullVoxPopuli](https://github.com/NullVoxPopuli))\n\n#### Committers: 1\n- [@NullVoxPopuli](https://github.com/NullVoxPopuli)\n"
+  "description": "## Release (2026-12-17)\n\n* ember-primitives 0.68.2 (patch)\n\n#### :bug: Bug Fix\n* `ember-primitives`\n  * [#873](https://github.com/universal-ember/ember-primitives/pull/873) Popover: show content once it is in the document ([@NullVoxPopuli](https://github.com/NullVoxPopuli))\n\n#### Committers: 1\n- [@NullVoxPopuli](https://github.com/NullVoxPopuli)\n"
 }

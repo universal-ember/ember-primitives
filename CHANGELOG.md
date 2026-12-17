@@ -1,5 +1,16 @@
 # Changelog 
 
+## Release (2026-12-17)
+
+* ember-primitives 0.68.2 (patch)
+
+#### :bug: Bug Fix
+* `ember-primitives`
+  * [#873](https://github.com/universal-ember/ember-primitives/pull/873) Popover: show content once it is in the document ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+
+#### Committers: 1
+- [@NullVoxPopuli](https://github.com/NullVoxPopuli)
+
 ## Release (2026-12-11)
 
 * ember-primitives 0.68.1 (patch)

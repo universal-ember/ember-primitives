@@ -80,26 +80,45 @@ export interface Signature {
 
 const showPopover = eModifier<{ Element: Element }>((element) => {
   const el = element as HTMLElement;
+  let removed = false;
 
   // Reset [popover] UA overflow default that clips arrows positioned outside
   el.style.setProperty("overflow", "visible");
 
-  // Don't promote to top layer if already inside a popover — the parent
-  // popover already handles layering. Adding both to the top layer causes
-  // stacking issues where the parent renders on top of the child.
-  if (el.parentElement?.closest("[popover]")) {
-    el.removeAttribute("popover");
+  const show = () => {
+    if (removed) return;
 
-    // <dialog> elements are hidden by default — ensure they're visible
-    // when opting out of the top layer.
-    if (el instanceof HTMLDialogElement) {
-      el.setAttribute("open", "");
+    // Don't promote to top layer if already inside a popover — the parent
+    // popover already handles layering. Adding both to the top layer causes
+    // stacking issues where the parent renders on top of the child.
+    if (el.parentElement?.closest("[popover]")) {
+      el.removeAttribute("popover");
+
+      // <dialog> elements are hidden by default — ensure they're visible
+      // when opting out of the top layer.
+      if (el instanceof HTMLDialogElement) {
+        el.setAttribute("open", "");
+      }
+    } else if (el.isConnected) {
+      el.showPopover();
     }
+  };
+
+  /**
+   * Content can render into an element that joins the document later in the
+   * same render, such as an `{{#in-element}}` target that a later modifier
+   * attaches. The browser refuses to show a popover outside the document,
+   * and the parent popover check needs the real ancestors, so wait for it.
+   */
+  if (el.isConnected) {
+    show();
   } else {
-    el.showPopover();
+    queueMicrotask(show);
   }
 
   return () => {
+    removed = true;
+
     try {
       el.hidePopover();
     } catch {

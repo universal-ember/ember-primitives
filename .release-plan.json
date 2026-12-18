@@ -1,24 +1,28 @@
 {
   "solution": {
     "ember-primitives": {
+      "oldVersion": "0.69.1"
+    },
+    "@universal-ember/docs-support": {
       "impact": "patch",
-      "oldVersion": "0.69.0",
-      "newVersion": "0.69.1",
+      "oldVersion": "0.10.2",
+      "newVersion": "0.10.3",
       "tagName": "latest",
       "constraints": [
         {
           "impact": "patch",
           "reason": "Appears in changelog section :bug: Bug Fix"
+        },
+        {
+          "impact": "patch",
+          "reason": "Appears in changelog section :memo: Documentation"
         }
       ],
-      "pkgJSONPath": "./ember-primitives/package.json"
-    },
-    "@universal-ember/docs-support": {
-      "oldVersion": "0.10.2"
+      "pkgJSONPath": "./packages/docs-support/package.json"
     },
     "which-heading-do-i-need": {
       "oldVersion": "0.4.2"
     }
   },
-  "description": "## Release (2026-12-18)\n\n* ember-primitives 0.69.1 (patch)\n\n#### :bug: Bug Fix\n* `ember-primitives`\n  * [#879](https://github.com/universal-ember/ember-primitives/pull/879) Check the anchor positioning flag in its development warnings ([@NullVoxPopuli](https://github.com/NullVoxPopuli))\n  * [#877](https://github.com/universal-ember/ember-primitives/pull/877) Read styles before writing them when many floating elements render ([@NullVoxPopuli](https://github.com/NullVoxPopuli))\n\n#### Committers: 1\n- [@NullVoxPopuli](https://github.com/NullVoxPopuli)\n"
+  "description": "## Release (2026-12-18)\n\n* @universal-ember/docs-support 0.10.3 (patch)\n\n#### :bug: Bug Fix\n* `@universal-ember/docs-support`\n  * [#881](https://github.com/universal-ember/ember-primitives/pull/881) docs-support: fix the page column collapsing in Firefox ([@NullVoxPopuli](https://github.com/NullVoxPopuli))\n\n#### :memo: Documentation\n* `@universal-ember/docs-support`\n  * [#796](https://github.com/universal-ember/ember-primitives/pull/796) style(docs): restyle home page ([@olenderhub](https://github.com/olenderhub))\n\n#### Committers: 2\n- Hubert Olender ([@olenderhub](https://github.com/olenderhub))\n- [@NullVoxPopuli](https://github.com/NullVoxPopuli)\n"
 }

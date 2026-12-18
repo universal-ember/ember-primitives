@@ -20,7 +20,7 @@ let hasWarned = false;
  */
 export function warnAboutBrowserBugs() {
   if (macroCondition(isDevelopingApp())) {
-    if (hasWarned) return;
+    if (!USE_ANCHOR_POSITIONING || hasWarned) return;
 
     hasWarned = true;
 
@@ -53,7 +53,10 @@ const warnedFloatingElements = new WeakSet<HTMLElement>();
  */
 export function warnAboutArrowContainingBlock(floating: HTMLElement) {
   if (macroCondition(isDevelopingApp())) {
-    if (warnedFloatingElements.has(floating)) return;
+    /**
+     * Floating UI places the arrow with numbers from its own measurements, so a containing block does not move it.
+     */
+    if (!USE_ANCHOR_POSITIONING || warnedFloatingElements.has(floating)) return;
 
     const style = getComputedStyle(floating);
     const property = CONTAINING_BLOCK_PROPERTIES.find((name) => {

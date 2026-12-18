@@ -78,6 +78,13 @@ const WORTH_LOOKING_AT: WorthLookingAt[] = [
     tone: 'violet',
   },
   {
+    href: 'https://github.com/nickschot/ember-mobile-drawer',
+    name: 'ember-mobile-drawer',
+    by: '@nickschot',
+    desc: 'Gesture-driven drawers and bottom sheets.',
+    tone: 'orange',
+  },
+  {
     href: 'https://github.com/ijlee2/ember-container-query',
     name: 'ember-container-query',
     by: '@ijlee2',
@@ -163,7 +170,12 @@ const WORTH_LOOKING_AT: WorthLookingAt[] = [
                     href="https://w3c.github.io/csswg-drafts/css-anchor-position/"
                     class="home-link"
                   >CSS Anchor Position</Link>
-                  when that lands.
+                  when that lands. To use CSS Anchor Position now, set
+                  <code>import.meta.env.EMBER_PRIMITIVES_ANCHOR_POSITIONING</code>.
+                  <InternalLink
+                    href="/5-floaty-bits/popover.md#css-anchor-positioning"
+                    class="home-link"
+                  >How to opt in</InternalLink>.
                 </p>
               </li>
               <li class="home-stack__item">
@@ -257,6 +269,9 @@ const WORTH_LOOKING_AT: WorthLookingAt[] = [
                 </li>
                 <li>
                   <Link href="https://limber.glimdown.com" class="home-link">REPL, Limber</Link>
+                </li>
+                <li>
+                  <Link href="https://ui.nullvoxpopuli.com/" class="home-link">nvp.ui</Link>
                 </li>
                 <li>
                   <Link

@@ -12,7 +12,8 @@
     "test": "tests"
   },
   "scripts": {
-    "build:dev": "vite build",
+    "build:dev": "vite build && pnpm build:anchor-positioning",
+    "build:anchor-positioning": "EMBER_PRIMITIVES_ANCHOR_POSITIONING=true vite build --base /anchor-positioning/ --outDir dist/anchor-positioning",
     "lint": "concurrently 'pnpm:lint:*(!fix)' --names 'lint:'",
     "lint:fix": "concurrently 'pnpm:lint:*:fix' --names 'fix:' && pnpm format",
     "lint:hbs": "ember-template-lint . --no-error-on-unmatched-pattern",

@@ -8,6 +8,15 @@ import rehypeShiki from "@shikijs/rehype";
 
 export default defineConfig(async (/* { mode } */) => {
   return {
+    define: {
+      /**
+       * `pnpm build:dev` builds the docs a second time with this flag,
+       * into dist/anchor-positioning.
+       */
+      "import.meta.env.EMBER_PRIMITIVES_ANCHOR_POSITIONING": JSON.stringify(
+        process.env.EMBER_PRIMITIVES_ANCHOR_POSITIONING === "true",
+      ),
+    },
     plugins: [
       scopedCSS(),
       ember(),

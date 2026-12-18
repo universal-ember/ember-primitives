@@ -108,7 +108,13 @@ export default defineConfig({
 });
 ```
 
-The flag applies to `<Popover>`, `<Menu>`, `<FloatingUI>`, and `anchorTo`. In development, the browser console shows the browser bugs that affect floating elements.
+The flag applies to `<Popover>`, `<Menu>`, `<FloatingUI>`, and `anchorTo`. In development, the browser console shows the browser bugs that affect floating elements. To try it, open [these docs with the flag on](/anchor-positioning/).
+
+<Callout>
+
+With the flag, semver does not apply to floating elements. When browsers fix the bugs below, ember-primitives will remove its workarounds, and floating elements can behave differently in a minor or patch release.
+
+</Callout>
 
 The flag needs these browsers or later:
 
@@ -118,10 +124,10 @@ The flag needs these browsers or later:
 
 With the flag, these behaviors change:
 
-- The popover always flips for both conditions in [Flipping](#flipping). `@flipOptions` only uses `padding`.
+- `elementContext` and `fallbackPlacements` in `@flipOptions` do nothing, so the popover always flips for both conditions in [Flipping](#flipping). `@flipOptions` only uses `padding`.
 - `@middleware` and `@hideOptions` do nothing, and the `data` block param is always `undefined`. CSS selects the final side, and the browser does not report it.
-- After a flip, the popover stays on the new side until that side has no room.
-- A popover with no room on any side moves over its anchor.
+- After a flip, the popover stays on the new side until that side has no room. Without the flag, the popover goes back as soon as its placement has room.
+- A popover with no room on any side moves over its anchor. Without the flag, part of the popover goes outside of the viewport.
 - `@strategy="absolute"` flips at the edges of the page, and not at the edges of the viewport.
 
 ### Arrows
@@ -130,7 +136,7 @@ Add `{{p.arrow}}` to an element inside of `<p.Content>`. The element is centered
 
 The arrow is measured once, when the popover shows. If the arrow changes size after that, it stays off center until the popover renders again.
 
-Do not use `filter`, `backdrop-filter`, `transform`, or `contain` on the popover content. Each of these makes the content the containing block of the arrow, and then the arrow cannot find the reference element. Use `box-shadow` for a shadow.
+Do not use `filter`, `backdrop-filter`, `transform`, or `contain` on the popover content. Each of these makes the content the containing block of the arrow, and then the arrow cannot find the reference element. This is how CSS works in all browsers, and not a browser bug. Use `box-shadow` for a shadow.
 
 ### Limits
 

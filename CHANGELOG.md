@@ -2,6 +2,18 @@
 
 ## Release (2026-12-18)
 
+* ember-primitives 0.69.1 (patch)
+
+#### :bug: Bug Fix
+* `ember-primitives`
+  * [#879](https://github.com/universal-ember/ember-primitives/pull/879) Check the anchor positioning flag in its development warnings ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#877](https://github.com/universal-ember/ember-primitives/pull/877) Read styles before writing them when many floating elements render ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+
+#### Committers: 1
+- [@NullVoxPopuli](https://github.com/NullVoxPopuli)
+
+## Release (2026-12-18)
+
 * ember-primitives 0.69.0 (minor)
 * @universal-ember/docs-support 0.10.2 (patch)
 

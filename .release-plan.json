@@ -1,34 +1,24 @@
 {
   "solution": {
     "ember-primitives": {
-      "impact": "minor",
-      "oldVersion": "0.68.2",
-      "newVersion": "0.69.0",
+      "impact": "patch",
+      "oldVersion": "0.69.0",
+      "newVersion": "0.69.1",
       "tagName": "latest",
       "constraints": [
         {
-          "impact": "minor",
-          "reason": "Appears in changelog section :rocket: Enhancement"
+          "impact": "patch",
+          "reason": "Appears in changelog section :bug: Bug Fix"
         }
       ],
       "pkgJSONPath": "./ember-primitives/package.json"
     },
     "@universal-ember/docs-support": {
-      "impact": "patch",
-      "oldVersion": "0.10.1",
-      "newVersion": "0.10.2",
-      "tagName": "latest",
-      "constraints": [
-        {
-          "impact": "patch",
-          "reason": "Has dependency `workspace:^` on ember-primitives"
-        }
-      ],
-      "pkgJSONPath": "./packages/docs-support/package.json"
+      "oldVersion": "0.10.2"
     },
     "which-heading-do-i-need": {
       "oldVersion": "0.4.2"
     }
   },
-  "description": "## Release (2026-12-18)\n\n* ember-primitives 0.69.0 (minor)\n* @universal-ember/docs-support 0.10.2 (patch)\n\n#### :rocket: Enhancement\n* `ember-primitives`\n  * [#841](https://github.com/universal-ember/ember-primitives/pull/841) Add CSS anchor positioning behind a flag ([@NullVoxPopuli](https://github.com/NullVoxPopuli))\n\n#### Committers: 1\n- [@NullVoxPopuli](https://github.com/NullVoxPopuli)\n"
+  "description": "## Release (2026-12-18)\n\n* ember-primitives 0.69.1 (patch)\n\n#### :bug: Bug Fix\n* `ember-primitives`\n  * [#879](https://github.com/universal-ember/ember-primitives/pull/879) Check the anchor positioning flag in its development warnings ([@NullVoxPopuli](https://github.com/NullVoxPopuli))\n  * [#877](https://github.com/universal-ember/ember-primitives/pull/877) Read styles before writing them when many floating elements render ([@NullVoxPopuli](https://github.com/NullVoxPopuli))\n\n#### Committers: 1\n- [@NullVoxPopuli](https://github.com/NullVoxPopuli)\n"
 }

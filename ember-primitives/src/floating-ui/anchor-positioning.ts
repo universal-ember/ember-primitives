@@ -36,3 +36,40 @@ export function warnAboutBrowserBugs() {
     );
   }
 }
+
+const CONTAINING_BLOCK_PROPERTIES = [
+  'filter',
+  'backdrop-filter',
+  'transform',
+  'perspective',
+  'contain',
+] as const;
+
+const warnedFloatingElements = new WeakSet<HTMLElement>();
+
+/**
+ * Each of these properties makes the floating element the containing block of the arrow.
+ * The reference element is then outside of that block, so the browser ignores the anchor of the arrow.
+ */
+export function warnAboutArrowContainingBlock(floating: HTMLElement) {
+  if (macroCondition(isDevelopingApp())) {
+    if (warnedFloatingElements.has(floating)) return;
+
+    const style = getComputedStyle(floating);
+    const property = CONTAINING_BLOCK_PROPERTIES.find((name) => {
+      const value = style.getPropertyValue(name);
+
+      return value !== '' && value !== 'none' && value !== 'normal';
+    });
+
+    if (!property) return;
+
+    warnedFloatingElements.add(floating);
+
+    console.warn(
+      `ember-primitives: an arrow cannot find its reference element, because its floating element has \`${property}: ${style.getPropertyValue(property)}\`. ` +
+        `Remove \`${property}\` from the floating element. For a shadow, use \`box-shadow\`.`,
+      floating
+    );
+  }
+}

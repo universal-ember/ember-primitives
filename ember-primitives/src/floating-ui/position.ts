@@ -1,3 +1,5 @@
+import { warnAboutArrowContainingBlock } from './anchor-positioning.ts';
+
 export type Side = 'top' | 'right' | 'bottom' | 'left';
 export type Alignment = 'start' | 'end';
 export type Placement = Side | `${Side}-${Alignment}`;
@@ -402,8 +404,11 @@ export function applyArrow(arrow: HTMLElement) {
   const observer = new ResizeObserver(() => {
     const floating = arrow.closest<HTMLElement>(`[${ANCHORED}]`);
 
-    floating?.style.setProperty(ARROW_HALF_WIDTH, `${arrow.offsetWidth / 2}px`);
-    floating?.style.setProperty(ARROW_HALF_HEIGHT, `${arrow.offsetHeight / 2}px`);
+    if (!floating) return;
+
+    floating.style.setProperty(ARROW_HALF_WIDTH, `${arrow.offsetWidth / 2}px`);
+    floating.style.setProperty(ARROW_HALF_HEIGHT, `${arrow.offsetHeight / 2}px`);
+    warnAboutArrowContainingBlock(floating);
   });
 
   observer.observe(arrow);

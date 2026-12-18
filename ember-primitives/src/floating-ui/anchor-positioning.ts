@@ -30,7 +30,7 @@ export function warnAboutBrowserBugs() {
         '',
         '- Firefox: an anchor inside of another floating element does not follow a scroll until the next layout. ember-primitives forces a layout on each scroll for nested floating elements. https://bugzilla.mozilla.org/show_bug.cgi?id=2107205',
         '- Firefox: a floating element centered on its anchor does not flip during a scroll in a nested scroll container. https://bugzilla.mozilla.org/show_bug.cgi?id=2101099',
-        '- Firefox: a `position: fixed` scroll container that clips the anchor does not cause a flip or a hide.',
+        '- Firefox: a `position: fixed` scroll container that clips the anchor does not cause a flip or a hide. https://bugzilla.mozilla.org/show_bug.cgi?id=2107220',
         '- WebKit: an arrow does not follow a scroll until the next layout. ember-primitives forces a layout on each scroll for floating elements with an arrow. https://bugs.webkit.org/show_bug.cgi?id=336684',
       ].join('\n')
     );

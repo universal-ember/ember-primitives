@@ -55,7 +55,11 @@ export const ResponsiveMenuLayout: TOC<{
     .page-main {
       position: relative;
       display: grid;
-      justify-content: center;
+      /**
+       * A content-sized track collapses in Firefox when the content sizes
+       * itself from the container, such as a table with column resizing.
+       */
+      grid-template-columns: minmax(0, 1fr);
       flex: 1 1 auto;
       width: 100%;
       margin-left: auto;

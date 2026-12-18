@@ -128,6 +128,8 @@ With the flag, these behaviors change:
 
 Add `{{p.arrow}}` to an element inside of `<p.Content>`. The element is centered on the edge of the popover that faces the reference element, and CSS moves it after a flip. So a square with `transform: rotate(45deg)` needs no other styles.
 
+The arrow is measured once, when the popover shows. If the arrow changes size after that, it stays off center until the popover renders again.
+
 Do not use `filter`, `backdrop-filter`, `transform`, or `contain` on the popover content. Each of these makes the content the containing block of the arrow, and then the arrow cannot find the reference element. Use `box-shadow` for a shadow.
 
 ### Limits

@@ -407,23 +407,44 @@ export function applyArrow(arrow: HTMLElement) {
     style.setProperty(property, `var(${ARROW_PREFIX}${property})`);
   }
 
-  /**
-   * Child modifiers run first, so the popover is not open yet and the arrow has no size.
-   *
-   * These go on the floating element, because that is where
-   * the custom properties that use them resolve.
-   */
-  const observer = new ResizeObserver(() => {
-    const floating = arrow.closest<HTMLElement>(`[${ANCHORED}]`);
+  observeArrowSize(arrow);
 
-    if (!floating) return;
+  return () => arrowObserver?.unobserve(arrow);
+}
 
-    floating.style.setProperty(ARROW_HALF_WIDTH, `${arrow.offsetWidth / 2}px`);
-    floating.style.setProperty(ARROW_HALF_HEIGHT, `${arrow.offsetHeight / 2}px`);
-    warnAboutArrowContainingBlock(floating);
+let arrowObserver: ResizeObserver | undefined;
+
+/**
+ * Child modifiers run first, so the popover is not open yet and the arrow has no size.
+ * The observer reports the size when the popover shows, and then stops,
+ * so that a page with many open popovers has nothing to observe on each frame.
+ * An arrow that changes size later keeps its first size until the popover renders again.
+ *
+ * All arrows share one observer. `borderBoxSize` is from the observer,
+ * so the callback does not force a layout for each arrow.
+ */
+function observeArrowSize(arrow: HTMLElement) {
+  arrowObserver ??= new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      const target = entry.target as HTMLElement;
+      const size = entry.borderBoxSize[0];
+
+      if (!size || size.inlineSize === 0 || size.blockSize === 0) continue;
+
+      /**
+       * These go on the floating element, because that is where
+       * the custom properties that use them resolve.
+       */
+      const floating = target.closest<HTMLElement>(`[${ANCHORED}]`);
+
+      if (!floating) continue;
+
+      floating.style.setProperty(ARROW_HALF_WIDTH, `${size.inlineSize / 2}px`);
+      floating.style.setProperty(ARROW_HALF_HEIGHT, `${size.blockSize / 2}px`);
+      warnAboutArrowContainingBlock(floating);
+      arrowObserver?.unobserve(target);
+    }
   });
 
-  observer.observe(arrow);
-
-  return () => observer.disconnect();
+  arrowObserver.observe(arrow, { box: 'border-box' });
 }

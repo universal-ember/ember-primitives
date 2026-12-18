@@ -12,6 +12,9 @@ export default defineConfig(async (/* { mode } */) => {
       /**
        * `pnpm build:dev` builds the docs a second time with this flag,
        * into dist/anchor-positioning.
+       * Its 404.html is a copy of its index.html, because Cloudflare Pages
+       * serves the nearest 404.html for an unknown path, and the root index.html
+       * when there is none.
        */
       "import.meta.env.EMBER_PRIMITIVES_ANCHOR_POSITIONING": JSON.stringify(
         process.env.EMBER_PRIMITIVES_ANCHOR_POSITIONING === "true",

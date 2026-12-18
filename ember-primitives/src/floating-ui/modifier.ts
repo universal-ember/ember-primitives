@@ -1,12 +1,21 @@
 import { assert } from '@ember/debug';
 
+import { autoUpdate, computePosition, hide, offset, shift } from '@floating-ui/dom';
 import { modifier as eModifier } from 'ember-modifier';
 
-import { applyPlacements, placementsFor, setupFloating, sideOf } from './position.ts';
+import { USE_ANCHOR_POSITIONING } from './anchor-positioning.ts';
+import { anchorTo as cssAnchorTo } from './css-modifier.ts';
+import { exposeMetadata, flipTo } from './middleware.ts';
 
-import type { FlipOptions, OffsetOptions, Placement, ShiftOptions, Side } from './position.ts';
-
-type Strategy = 'fixed' | 'absolute';
+import type { AnchorFlipOptions } from './middleware.ts';
+import type {
+  HideOptions,
+  Middleware,
+  OffsetOptions,
+  Placement,
+  ShiftOptions,
+  Strategy,
+} from '@floating-ui/dom';
 
 export interface Signature {
   /**
@@ -18,9 +27,6 @@ export interface Signature {
       /**
        * What do use as the reference element.
        * Can be a selector or element instance.
-       *
-       * The element must generate a CSS box.
-       * An `<svg>` does, but shapes inside of an `<svg>` do not.
        *
        * Example:
        * ```gjs
@@ -39,69 +45,63 @@ export interface Signature {
        * This is the type of CSS position property to use.
        * By default this is 'fixed', but can also be 'absolute'.
        *
-       * With 'absolute', the floating element flips at the edges of the page,
-       * and not at the edges of the viewport.
+       * See: [The strategy docs](https://floating-ui.com/docs/computePosition#strategy)
        */
       strategy?: Strategy;
       /**
-       * The distance between the floating element and the reference element.
-       * An object can also move the floating element along the reference element.
+       * Options to pass to the [offset middleware](https://floating-ui.com/docs/offset)
        */
       offsetOptions?: OffsetOptions;
       /**
        * Where to place the floating element relative to its reference element.
        * The default is 'bottom'.
+       *
+       * See: [The placement docs](https://floating-ui.com/docs/computePosition#placement)
        */
       placement?: Placement;
       /**
-       * Controls the distance that a flip keeps from the viewport edges.
+       * Options to pass to the [flip middleware](https://floating-ui.com/docs/flip)
+       *
+       * `elementContext` also accepts `'both'`, to flip when either
+       * the floating element or the reference element overflows.
        */
-      flipOptions?: FlipOptions;
+      flipOptions?: AnchorFlipOptions;
       /**
-       * Controls the distance that the floating element keeps
-       * from the viewport edges when it moves along the reference element.
+       * Options to pass to the [shift middleware](https://floating-ui.com/docs/shift)
        */
       shiftOptions?: ShiftOptions;
+      /**
+       * Options to pass to the [hide middleware](https://floating-ui.com/docs/hide)
+       */
+      hideOptions?: HideOptions;
+      /**
+       * Additional middleware to pass to FloatingUI.
+       *
+       * See: [The middleware docs](https://floating-ui.com/docs/middleware)
+       */
+      middleware?: Middleware[];
+      /**
+       * A callback for when data changes about the position / placement / etc
+       * of the floating element.
+       */
+      setData?: Middleware['fn'];
     };
   };
 }
 
-/**
- * The rects of an entry can differ by a fraction of a pixel with nothing clipped.
- */
-const TOLERANCE = 1;
-
-/**
- * A reference can already be clipped on one side when a clip starts on another side.
- * Only the visible ratio changes then, so a threshold at 1 alone does not report it.
- */
-const THRESHOLDS = Array.from({ length: 21 }, (_, index) => index / 20);
-
-function isClippedOn(entry: IntersectionObserverEntry, side: Side) {
-  const { boundingClientRect: full, intersectionRect: visible } = entry;
-
-  return Math.abs(full[side] - visible[side]) > TOLERANCE;
-}
-
-/**
- * A modifier to apply to the _floating_ element.
- * This is what will anchor to the reference element.
- *
- * Example
- * ```gjs
- * import { anchorTo } from 'ember-primitives/floating-ui';
- *
- * <template>
- *   <button id="my-button"> ... </button>
- *   <menu {{anchorTo "#my-button"}}> ... </menu>
- * </template>
- * ```
- */
-export const anchorTo = eModifier<Signature>(
+const floatingUiAnchorTo = eModifier<Signature>(
   (
     floatingElement,
     [_referenceElement],
-    { strategy = 'fixed', offsetOptions = 0, placement = 'bottom', flipOptions, shiftOptions }
+    {
+      strategy = 'fixed',
+      offsetOptions = 0,
+      placement = 'bottom',
+      flipOptions,
+      shiftOptions,
+      middleware = [],
+      setData,
+    }
   ) => {
     const referenceElement: null | HTMLElement | SVGElement =
       typeof _referenceElement === 'string'
@@ -123,59 +123,78 @@ export const anchorTo = eModifier<Signature>(
       floatingElement !== _referenceElement
     );
 
-    assert(
-      'SVG reference elements must be an <svg>, because shapes inside of an <svg> cannot be anchors',
-      !(referenceElement instanceof SVGElement) || referenceElement instanceof SVGSVGElement
-    );
+    assert('@middleware must be an array of one or more objects', Array.isArray(middleware));
 
-    const side = sideOf(placement);
-    const style = floatingElement.style;
-
-    style.setProperty('position', strategy);
-    floatingElement.setAttribute('data-placement', placement);
-
-    const stopChainWorkaround = setupFloating(floatingElement, referenceElement, {
-      offsetOptions,
-      flipOptions,
-      shiftOptions,
+    Object.assign(floatingElement.style, {
+      position: strategy,
+      top: '0',
+      left: '0',
     });
 
-    applyPlacements(floatingElement, placementsFor(placement, false));
+    const update = async () => {
+      const { middlewareData, x, y } = await computePosition(referenceElement, floatingElement, {
+        middleware: [
+          offset(offsetOptions),
+          flipTo(flipOptions),
+          shift(shiftOptions),
+          ...middleware,
+          hide({ strategy: 'referenceHidden' }),
+          hide({ strategy: 'escaped' }),
+          exposeMetadata(),
+        ],
+        placement,
+        strategy,
+      });
 
-    let isClipped = false;
+      const referenceHidden = middlewareData.hide?.referenceHidden;
 
-    /**
-     * CSS has no way to flip for a clipped reference, because a floating element
-     * only knows about its containing block. An observer knows about every clip.
-     */
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[entries.length - 1];
+      Object.assign(floatingElement.style, {
+        top: `${y}px`,
+        left: `${x}px`,
+        margin: 0,
+        visibility: referenceHidden ? 'hidden' : 'visible',
+      });
 
-        if (!entry) return;
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+      void setData?.(middlewareData['metadata']);
+    };
 
-        style.setProperty('visibility', entry.isIntersecting ? '' : 'hidden');
+    void update();
 
-        const next = isClippedOn(entry, side);
-
-        if (next === isClipped) return;
-
-        isClipped = next;
-        applyPlacements(floatingElement, placementsFor(placement, isClipped));
-      },
-      { threshold: THRESHOLDS }
-    );
-
-    observer.observe(referenceElement);
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises
+    const cleanup = autoUpdate(referenceElement, floatingElement, update);
 
     /**
      * in the function-modifier manager, teardown of the previous modifier
      * occurs before setup of the next
      * https://github.com/ember-modifier/ember-modifier/blob/main/ember-modifier/src/-private/function-based/modifier-manager.ts#L58
      */
-    return () => {
-      observer.disconnect();
-      stopChainWorkaround();
-    };
+    return cleanup;
   }
 );
+
+/**
+ * A modifier to apply to the _floating_ element.
+ * This is what will anchor to the reference element.
+ *
+ * Example
+ * ```gjs
+ * import { anchorTo } from 'ember-primitives/floating-ui';
+ *
+ * <template>
+ *   <button id="my-button"> ... </button>
+ *   <menu {{anchorTo "#my-button"}}> ... </menu>
+ * </template>
+ * ```
+ *
+ * With `import.meta.env.EMBER_PRIMITIVES_ANCHOR_POSITIONING`, this uses CSS anchor positioning.
+ * It then ignores these arguments:
+ * - `middleware`
+ * - `hideOptions`
+ * - `setData`
+ * - `elementContext` and `fallbackPlacements` in `flipOptions`
+ * - an `offsetOptions` function
+ */
+export const anchorTo = USE_ANCHOR_POSITIONING
+  ? (cssAnchorTo as unknown as typeof floatingUiAnchorTo)
+  : floatingUiAnchorTo;

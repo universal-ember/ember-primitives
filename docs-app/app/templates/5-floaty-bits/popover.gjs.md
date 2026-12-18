@@ -1,10 +1,11 @@
 # Popover
 
-Popovers use [CSS Anchor Positioning][docs-anchor-positioning] to relate a floating element to its reference element. The `<Popover>` component uses the [Popover API](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API) for layering, which totally solves z-index and overflow clipping issues, no portals needed.
+Popovers are built with [Floating UI][docs-floating-ui], a set of utilities for making floating elements relate to each other with minimal configuration. The `<Popover>` component uses the [Popover API](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API) for layering, which totally solves z-index and overflow clipping issues, no portals needed.
 
 One thing to note is that the position of the popover can _escape_ the boundary of a [ShadowDom][docs-shadow-dom] -- all demos on this docs site for `ember-primitives` use a `ShadowDom` to allow for isolated CSS usage within the demos.
 
-[docs-anchor-positioning]: https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_anchor_positioning
+[docs-floating-ui]: /5-floaty-bits/floating-ui.md
+[docs-floating]: https://floating-ui.com/
 [docs-popper]: https://popper.js.org/
 [docs-shadow-dom]: https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_shadow_DOM
 
@@ -16,7 +17,7 @@ import { array, hash } from "@ember/helper";
 import { loremIpsum } from "lorem-ipsum";
 
 <template>
-  <div class="scroll-content" tabindex="0">
+  <div class="scroll-content" tabindex="0" role="region" aria-label="Scrollable content">
     {{loremIpsum (hash count=1 units="sentence")}}
 
     <Popover @placement="top" @offsetOptions={{8}} as |p|>
@@ -46,10 +47,11 @@ import { loremIpsum } from "lorem-ipsum";
         border-radius: 4px;
         border: none;
         font-size: 90%;
-        box-shadow: 0 0 0.75rem rgba(0, 0, 0, 0.4);
+        filter: drop-shadow(0 0 0.75rem rgba(0, 0, 0, 0.4));
         z-index: 10;
       }
       .arrow {
+        position: absolute;
         background: #222;
         width: 8px;
         height: 8px;
@@ -79,7 +81,12 @@ import { loremIpsum } from "lorem-ipsum";
 The popover moves to the opposite side when one of these conditions is true:
 
 - The popover overflows the viewport.
-- Something clips the reference element, for example a scroll container.
+- A scroll container clips the reference element.
+
+To use one condition only, set `elementContext` in `@flipOptions`:
+
+- `'floating'` flips only when the popover overflows the viewport.
+- `'reference'` flips only when the reference element is clipped.
 
 A sticky site header does not clip anything, so it does not cause a flip. To include the header, add `padding` to `@flipOptions`.
 
@@ -89,20 +96,37 @@ A sticky site header does not clip anything, so it does not cause a flip. To inc
 </Popover>
 ```
 
-After a flip, the popover stays on the new side until that side has no room.
+## CSS anchor positioning
 
-## Arrows
+By default, floating elements use [Floating UI](https://floating-ui.com/). To use [CSS anchor positioning](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_anchor_positioning) instead, set this flag in your Vite config:
 
-Add `{{p.arrow}}` to an element inside of `<p.Content>`. The element is centered on the edge of the popover that faces the reference element, and it flips with the popover. So a square with `transform: rotate(45deg)` needs no other styles.
+```js
+export default defineConfig({
+  define: {
+    "import.meta.env.EMBER_PRIMITIVES_ANCHOR_POSITIONING": "true",
+  },
+});
+```
+
+The flag applies to `<Popover>`, `<Menu>`, `<FloatingUI>`, and `anchorTo`, and it needs current browsers. In development, the browser console shows the browser bugs that affect floating elements.
+
+With the flag, these behaviors change:
+
+- The popover always flips for both conditions in [Flipping](#flipping). `@flipOptions` only uses `padding`.
+- `@middleware` and `@hideOptions` do nothing, and the `data` block param is always `undefined`. CSS selects the final side, and the browser does not report it.
+- After a flip, the popover stays on the new side until that side has no room.
+- A popover with no room on any side moves over its anchor.
+- `@strategy="absolute"` flips at the edges of the page, and not at the edges of the viewport.
+
+### Arrows
+
+Add `{{p.arrow}}` to an element inside of `<p.Content>`. The element is centered on the edge of the popover that faces the reference element, and CSS moves it after a flip. So a square with `transform: rotate(45deg)` needs no other styles.
 
 Do not use `filter`, `backdrop-filter`, `transform`, or `contain` on the popover content. Each of these makes the content the containing block of the arrow, and then the arrow cannot find the reference element. Use `box-shadow` for a shadow.
 
-## Limits
+### Limits
 
-- JavaScript cannot read the final side of a popover, because CSS selects it and the browser does not report it.
-- `@strategy="absolute"` flips at the edges of the page, and not at the edges of the viewport.
 - A reference element must generate a CSS box. An `<svg>` does, but a shape inside of an `<svg>` does not.
-- Firefox 159 ignores a `transform` on an ancestor of the reference element. Firefox Nightly 161 does not have this problem.
 - Firefox does not detect a clip from a `position: fixed` scroll container.
 - Firefox does not keep a centered popover inside of the viewport during a scroll in a nested scroll container.
 
@@ -164,7 +188,7 @@ import { Popover } from "ember-primitives";
         border-radius: 4px;
         border: none;
         font-size: 90%;
-        box-shadow: 0 0 0.75rem rgba(0, 0, 0, 0.4);
+        filter: drop-shadow(0 0 0.75rem rgba(0, 0, 0, 0.4));
         z-index: 10;
 
         &:hover,
@@ -175,6 +199,7 @@ import { Popover } from "ember-primitives";
         }
       }
       .arrow {
+        position: absolute;
         background: #222;
         width: 8px;
         height: 8px;
@@ -199,11 +224,12 @@ It's often common to provide popover-using UIs in site headers, such as a settin
 import { Popover } from "ember-primitives";
 import { hash } from "@ember/helper";
 import { loremIpsum } from "lorem-ipsum";
-import { cell } from "ember-resources";
+import { tracked } from "@glimmer/tracking";
 import { on } from "@ember/modifier";
 import { focusTrap } from "ember-focus-trap";
 
-const settings = cell(false);
+const settings = tracked(false);
+const toggleSettings = () => settings.update((open) => !open);
 
 <template>
   <div class="site not-prose">
@@ -212,11 +238,11 @@ const settings = cell(false);
       <span>My App: click settings -&gt;</span>
 
       <Popover @offsetOptions={{8}} as |p|>
-        <button class="hook" {{p.reference}} {{on "click" settings.toggle}}>
+        <button class="hook" {{p.reference}} {{on "click" toggleSettings}}>
           Settings
         </button>
 
-        {{#if settings.current}}
+        {{#if settings.value}}
           <p.Content @as="dialog" class="floatybit">
 
             <ul>
@@ -259,7 +285,7 @@ const settings = cell(false);
         padding: 1rem;
         border-radius: 4px;
         font-size: 90%;
-        box-shadow: 0 0 0.75rem rgba(0, 0, 0, 0.4);
+        filter: drop-shadow(0 0 0.75rem rgba(0, 0, 0, 0.4));
         z-index: 10;
         border: 1px solid rgba(0, 255, 255, 0.6);
       }
@@ -269,7 +295,7 @@ const settings = cell(false);
       }
       .floatybit .floatybit .arrow {
         background: light-dark(#eee, #1e293b);
-        transform: rotate(45deg);
+        transform: translateY(-1rem) rotate(45deg);
 
         &::before {
           background: light-dark(#eee, #1e293b);
@@ -283,6 +309,7 @@ const settings = cell(false);
         margin: 0;
       }
       .arrow {
+        position: absolute;
         background: #222;
         width: 8px;
         height: 8px;
@@ -406,7 +433,7 @@ The `@inline` argument has been removed. All popover content now renders inline 
 
 ### CSS considerations
 
-The `popover` HTML attribute has a browser UA stylesheet that adds default `border`, `padding`, and `overflow` styles to elements with `[popover]`. The component resets `overflow: visible` automatically, but you may need to set `border: none` on your floating content if you don't want the browser's default `[popover]` border:
+The `popover` HTML attribute has a browser UA stylesheet that adds default `border`, `padding`, and `overflow` styles to elements with `[popover]`. The component resets `overflow: visible` automatically so arrows aren't clipped, but you may need to set `border: none` on your floating content if you don't want the browser's default `[popover]` border:
 
 ```css
 .my-popover-content {

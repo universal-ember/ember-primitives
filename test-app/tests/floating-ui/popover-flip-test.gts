@@ -7,7 +7,7 @@ import { setupRenderingTest } from 'ember-qunit';
 import { Popover } from 'ember-primitives';
 import { anchorTo } from 'ember-primitives/floating-ui';
 
-import { resetTestingContainerDimensions } from './test-helpers';
+import { resetTestingContainerDimensions, USE_ANCHOR_POSITIONING } from './test-helpers';
 
 /**
  * #ember-testing has a transform, which makes it the containing block
@@ -151,6 +151,68 @@ module('<Popover> flipping', function (hooks) {
     assert.strictEqual(side(), 'below', 'the anchor is clipped at the top');
   });
 
+  /**
+   * CSS anchor positioning has no `elementContext`, and always flips for both conditions.
+   */
+  test.if(
+    'elementContext can opt out of the anchor check',
+    !USE_ANCHOR_POSITIONING,
+    async function (assert) {
+      await render(
+        <template>
+          {{#in-element body insertBefore=null}}
+            <div
+              id="scroller"
+              style="position: absolute; top: 200px; left: 200px; width: 200px; height: 100px; overflow: auto;"
+            >
+              <div style="height: 100px;"></div>
+              <Popover @placement="top" @flipOptions={{hash elementContext="floating"}} as |p|>
+                <div id="anchor" style="width: 100px; height: 40px;" {{p.reference}}></div>
+                <p.Content
+                  id="content"
+                  style="margin: 0; padding: 0; border: none; width: 80px; height: 30px;"
+                >content</p.Content>
+              </Popover>
+              <div style="height: 200px;"></div>
+            </div>
+          {{/in-element}}
+        </template>
+      );
+      await positioned();
+
+      await scrollTo('#scroller', 110);
+
+      assert.strictEqual(side(), 'above');
+    }
+  );
+
+  test.if(
+    'elementContext can opt out of the popover check',
+    !USE_ANCHOR_POSITIONING,
+    async function (assert) {
+      await render(
+        <template>
+          {{#in-element body insertBefore=null}}
+            <Popover @placement="top" @flipOptions={{hash elementContext="reference"}} as |p|>
+              <div
+                id="anchor"
+                style="position: fixed; top: 4px; left: 200px; width: 100px; height: 20px;"
+                {{p.reference}}
+              ></div>
+              <p.Content
+                id="content"
+                style="margin: 0; padding: 0; border: none; width: 80px; height: 30px;"
+              >content</p.Content>
+            </Popover>
+          {{/in-element}}
+        </template>
+      );
+      await positioned();
+
+      assert.notStrictEqual(side(), 'below');
+    }
+  );
+
   test('flips when a page scroll pushes the popover out of the viewport', async function (assert) {
     await render(
       <template>
@@ -179,12 +241,12 @@ module('<Popover> flipping', function (hooks) {
   });
 
   /**
-   * Firefox does not select a fallback for a centered element
+   * With CSS anchor positioning, Firefox does not select a fallback for a centered element
    * during a scroll in a nested scroller.
    */
   test.if(
     'stays on the same side when a scroll moves it past the edge',
-    !navigator.userAgent.includes('Firefox'),
+    !(USE_ANCHOR_POSITIONING && navigator.userAgent.includes('Firefox')),
     async function (assert) {
       await render(
         <template>
@@ -251,34 +313,41 @@ module('<Popover> flipping', function (hooks) {
     assert.strictEqual(side(), 'above', 'flips back at the bottom of the viewport');
   });
 
-  test('anchorTo also flips when a scroll container clips the reference', async function (assert) {
-    await render(
-      <template>
-        {{#in-element body insertBefore=null}}
-          <div
-            id="scroller"
-            style="position: absolute; top: 200px; left: 200px; width: 200px; height: 100px; overflow: auto;"
-          >
-            <div style="height: 100px;"></div>
-            <div id="anchor" style="width: 100px; height: 40px;"></div>
+  /**
+   * With Floating UI, `anchorTo` only flips when the floating element overflows.
+   */
+  test.if(
+    'anchorTo also flips when a scroll container clips the reference',
+    USE_ANCHOR_POSITIONING,
+    async function (assert) {
+      await render(
+        <template>
+          {{#in-element body insertBefore=null}}
             <div
-              id="content"
-              style="width: 80px; height: 30px;"
-              {{anchorTo "#anchor" placement="top"}}
-            ></div>
-            <div style="height: 200px;"></div>
-          </div>
-        {{/in-element}}
-      </template>
-    );
-    await positioned();
+              id="scroller"
+              style="position: absolute; top: 200px; left: 200px; width: 200px; height: 100px; overflow: auto;"
+            >
+              <div style="height: 100px;"></div>
+              <div id="anchor" style="width: 100px; height: 40px;"></div>
+              <div
+                id="content"
+                style="width: 80px; height: 30px;"
+                {{anchorTo "#anchor" placement="top"}}
+              ></div>
+              <div style="height: 200px;"></div>
+            </div>
+          {{/in-element}}
+        </template>
+      );
+      await positioned();
 
-    assert.strictEqual(side(), 'above', 'the anchor is not clipped yet');
+      assert.strictEqual(side(), 'above', 'the anchor is not clipped yet');
 
-    await scrollTo('#scroller', 110);
+      await scrollTo('#scroller', 110);
 
-    assert.strictEqual(side(), 'below', 'the anchor is clipped at the top');
-  });
+      assert.strictEqual(side(), 'below', 'the anchor is clipped at the top');
+    }
+  );
 
   test('stays on a sticky reference during a scroll', async function (assert) {
     await render(
@@ -315,46 +384,53 @@ module('<Popover> flipping', function (hooks) {
     }
   });
 
-  test('a nested popover stays on its reference during a scroll', async function (assert) {
-    await render(
-      <template>
-        {{#in-element body insertBefore=null}}
-          <div
-            id="scroller"
-            style="position: absolute; inset: 0; overflow: auto; background: white;"
-          >
-            <div style="height: 100px;"></div>
-            <Popover as |p|>
-              <div id="outer-anchor" style="width: 100px; height: 20px;" {{p.reference}}></div>
-              <p.Content
-                id="outer"
-                style="margin: 0; padding: 0; border: none; width: 200px; height: 100px;"
-              >
-                <Popover @placement="right" as |pp|>
-                  <div id="anchor" style="width: 40px; height: 20px;" {{pp.reference}}></div>
-                  <pp.Content
-                    id="content"
-                    style="margin: 0; padding: 0; border: none; width: 80px; height: 30px;"
-                  >content</pp.Content>
-                </Popover>
-              </p.Content>
-            </Popover>
-            <div style="height: 3000px;"></div>
-          </div>
-        {{/in-element}}
-      </template>
-    );
-    await positioned();
+  /**
+   * Floating UI does not keep a nested popover on its reference on each frame of a scroll.
+   */
+  test.if(
+    'a nested popover stays on its reference during a scroll',
+    USE_ANCHOR_POSITIONING,
+    async function (assert) {
+      await render(
+        <template>
+          {{#in-element body insertBefore=null}}
+            <div
+              id="scroller"
+              style="position: absolute; inset: 0; overflow: auto; background: white;"
+            >
+              <div style="height: 100px;"></div>
+              <Popover as |p|>
+                <div id="outer-anchor" style="width: 100px; height: 20px;" {{p.reference}}></div>
+                <p.Content
+                  id="outer"
+                  style="margin: 0; padding: 0; border: none; width: 200px; height: 100px;"
+                >
+                  <Popover @placement="right" as |pp|>
+                    <div id="anchor" style="width: 40px; height: 20px;" {{pp.reference}}></div>
+                    <pp.Content
+                      id="content"
+                      style="margin: 0; padding: 0; border: none; width: 80px; height: 30px;"
+                    >content</pp.Content>
+                  </Popover>
+                </p.Content>
+              </Popover>
+              <div style="height: 3000px;"></div>
+            </div>
+          {{/in-element}}
+        </template>
+      );
+      await positioned();
 
-    const offset = () => rectOf('#content').top - rectOf('#anchor').top;
-    const start = offset();
+      const offset = () => rectOf('#content').top - rectOf('#anchor').top;
+      const start = offset();
 
-    for (const top of [12, 24, 36, 48]) {
-      await scrollFrame('#scroller', top);
+      for (const top of [12, 24, 36, 48]) {
+        await scrollFrame('#scroller', top);
 
-      assert.strictEqual(offset(), start, `at ${top}`);
+        assert.strictEqual(offset(), start, `at ${top}`);
+      }
     }
-  });
+  );
 
   test('a nested popover flips at a viewport edge', async function (assert) {
     await render(
@@ -387,44 +463,51 @@ module('<Popover> flipping', function (hooks) {
     assert.strictEqual(rectOf('#content').left, rectOf('#anchor').right);
   });
 
-  test('a nested popover hides with the outer popover', async function (assert) {
-    await render(
-      <template>
-        {{#in-element body insertBefore=null}}
-          <div
-            id="scroller"
-            style="position: absolute; top: 200px; left: 200px; width: 200px; height: 100px; overflow: auto;"
-          >
-            <div style="height: 10px;"></div>
-            <Popover as |p|>
-              <div id="outer-anchor" style="width: 100px; height: 40px;" {{p.reference}}></div>
-              <p.Content
-                id="outer"
-                style="margin: 0; padding: 0; border: none; width: 200px; height: 100px;"
-              >
-                <Popover @placement="right" as |pp|>
-                  <div id="anchor" style="width: 40px; height: 20px;" {{pp.reference}}></div>
-                  <pp.Content
-                    id="content"
-                    style="margin: 0; padding: 0; border: none; width: 80px; height: 30px;"
-                  >content</pp.Content>
-                </Popover>
-              </p.Content>
-            </Popover>
-            <div style="height: 300px;"></div>
-          </div>
-        {{/in-element}}
-      </template>
-    );
-    await positioned();
+  /**
+   * Floating UI does not hide a nested popover when the outer popover hides.
+   */
+  test.if(
+    'a nested popover hides with the outer popover',
+    USE_ANCHOR_POSITIONING,
+    async function (assert) {
+      await render(
+        <template>
+          {{#in-element body insertBefore=null}}
+            <div
+              id="scroller"
+              style="position: absolute; top: 200px; left: 200px; width: 200px; height: 100px; overflow: auto;"
+            >
+              <div style="height: 10px;"></div>
+              <Popover as |p|>
+                <div id="outer-anchor" style="width: 100px; height: 40px;" {{p.reference}}></div>
+                <p.Content
+                  id="outer"
+                  style="margin: 0; padding: 0; border: none; width: 200px; height: 100px;"
+                >
+                  <Popover @placement="right" as |pp|>
+                    <div id="anchor" style="width: 40px; height: 20px;" {{pp.reference}}></div>
+                    <pp.Content
+                      id="content"
+                      style="margin: 0; padding: 0; border: none; width: 80px; height: 30px;"
+                    >content</pp.Content>
+                  </Popover>
+                </p.Content>
+              </Popover>
+              <div style="height: 300px;"></div>
+            </div>
+          {{/in-element}}
+        </template>
+      );
+      await positioned();
 
-    assert.dom('#content', body).hasStyle({ visibility: 'visible' });
+      assert.dom('#content', body).hasStyle({ visibility: 'visible' });
 
-    await scrollTo('#scroller', 100);
+      await scrollTo('#scroller', 100);
 
-    assert.dom('#outer', body).hasStyle({ visibility: 'hidden' });
-    assert.dom('#content', body).hasStyle({ visibility: 'hidden' });
-  });
+      assert.dom('#outer', body).hasStyle({ visibility: 'hidden' });
+      assert.dom('#content', body).hasStyle({ visibility: 'hidden' });
+    }
+  );
 
   test('moves along the reference to stay in the viewport', async function (assert) {
     await render(
@@ -721,17 +804,68 @@ module('<Popover> arrow', function (hooks) {
     assert.strictEqual(arrowCenter().y, rectOf('#content').top);
   });
 
-  test('stays on the popover after a flip and a scroll back', async function (assert) {
-    await render(
-      <template>
-        {{#in-element body insertBefore=null}}
-          <div
-            id="scroller"
-            style="position: absolute; inset: 0; overflow: auto; background: white;"
-          >
-            <div style="height: 300px;"></div>
-            <Popover @placement="top" @offsetOptions={{8}} as |p|>
-              <div id="anchor" style="width: 100px; height: 20px;" {{p.reference}}></div>
+  /**
+   * Floating UI goes back to the first side at once after a flip.
+   */
+  test.if(
+    'stays on the popover after a flip and a scroll back',
+    USE_ANCHOR_POSITIONING,
+    async function (assert) {
+      await render(
+        <template>
+          {{#in-element body insertBefore=null}}
+            <div
+              id="scroller"
+              style="position: absolute; inset: 0; overflow: auto; background: white;"
+            >
+              <div style="height: 300px;"></div>
+              <Popover @placement="top" @offsetOptions={{8}} as |p|>
+                <div id="anchor" style="width: 100px; height: 20px;" {{p.reference}}></div>
+                <p.Content
+                  id="content"
+                  style="margin: 0; padding: 0; border: none; width: 80px; height: 30px;"
+                >
+                  <div
+                    id="arrow"
+                    style="position: absolute; width: 8px; height: 8px; background: red;"
+                    {{p.arrow}}
+                  ></div>
+                </p.Content>
+              </Popover>
+              <div style="height: 3000px;"></div>
+            </div>
+          {{/in-element}}
+        </template>
+      );
+      await positioned();
+      await scrollTo('#scroller', 150);
+      await scrollTo('#scroller', 295);
+      await scrollTo('#scroller', 100);
+
+      const content = rectOf('#content');
+
+      assert.strictEqual(side(), 'below');
+      assert.strictEqual(arrowCenter().y, content.top);
+      assert.strictEqual(arrowCenter().x, anchorCenter().x);
+    }
+  );
+
+  /**
+   * Floating UI centers the arrow on the part of the reference next to the popover.
+   */
+  test.if(
+    'stays on the popover when the reference is wider',
+    USE_ANCHOR_POSITIONING,
+    async function (assert) {
+      await render(
+        <template>
+          {{#in-element body insertBefore=null}}
+            <Popover @placement="top-start" as |p|>
+              <div
+                id="anchor"
+                style="position: fixed; top: 200px; left: 200px; width: 300px; height: 20px;"
+                {{p.reference}}
+              ></div>
               <p.Content
                 id="content"
                 style="margin: 0; padding: 0; border: none; width: 80px; height: 30px;"
@@ -743,54 +877,17 @@ module('<Popover> arrow', function (hooks) {
                 ></div>
               </p.Content>
             </Popover>
-            <div style="height: 3000px;"></div>
-          </div>
-        {{/in-element}}
-      </template>
-    );
-    await positioned();
-    await scrollTo('#scroller', 150);
-    await scrollTo('#scroller', 295);
-    await scrollTo('#scroller', 100);
+          {{/in-element}}
+        </template>
+      );
+      await positioned();
 
-    const content = rectOf('#content');
+      const content = rectOf('#content');
 
-    assert.strictEqual(side(), 'below');
-    assert.strictEqual(arrowCenter().y, content.top);
-    assert.strictEqual(arrowCenter().x, anchorCenter().x);
-  });
-
-  test('stays on the popover when the reference is wider', async function (assert) {
-    await render(
-      <template>
-        {{#in-element body insertBefore=null}}
-          <Popover @placement="top-start" as |p|>
-            <div
-              id="anchor"
-              style="position: fixed; top: 200px; left: 200px; width: 300px; height: 20px;"
-              {{p.reference}}
-            ></div>
-            <p.Content
-              id="content"
-              style="margin: 0; padding: 0; border: none; width: 80px; height: 30px;"
-            >
-              <div
-                id="arrow"
-                style="position: absolute; width: 8px; height: 8px; background: red;"
-                {{p.arrow}}
-              ></div>
-            </p.Content>
-          </Popover>
-        {{/in-element}}
-      </template>
-    );
-    await positioned();
-
-    const content = rectOf('#content');
-
-    assert.strictEqual(arrowCenter().x, content.left + content.width / 2);
-    assert.strictEqual(arrowCenter().y, content.bottom);
-  });
+      assert.strictEqual(arrowCenter().x, content.left + content.width / 2);
+      assert.strictEqual(arrowCenter().y, content.bottom);
+    }
+  );
 
   test('flips with the popover for a clipped reference', async function (assert) {
     await render(

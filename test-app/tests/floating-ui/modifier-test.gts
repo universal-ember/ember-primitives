@@ -4,7 +4,12 @@ import { setupRenderingTest } from 'ember-qunit';
 
 import { anchorTo } from 'ember-primitives/floating-ui';
 
-import { findElement, resetTestingContainerDimensions } from './test-helpers';
+import {
+  addDataAttributes,
+  findElement,
+  resetTestingContainerDimensions,
+  USE_ANCHOR_POSITIONING,
+} from './test-helpers';
 
 module('floating-ui | anchorTo', function (hooks) {
   setupRenderingTest(hooks);
@@ -25,11 +30,13 @@ module('floating-ui | anchorTo', function (hooks) {
   });
 
   module('@placement', function () {
+    const middleware = [addDataAttributes()];
+
     test('has default value', async function (assert) {
       await render(
         <template>
           <div id="velcro-reference">Velcro reference</div>
-          <div id="velcro" {{anchorTo "#velcro-reference"}}>Velcro</div>
+          <div id="velcro" {{anchorTo "#velcro-reference" middleware=middleware}}>Velcro</div>
         </template>
       );
 
@@ -40,7 +47,10 @@ module('floating-ui | anchorTo', function (hooks) {
       await render(
         <template>
           <div id="velcro-reference">Velcro reference</div>
-          <div id="velcro" {{anchorTo "#velcro-reference" placement="bottom-start"}}>Velcro</div>
+          <div
+            id="velcro"
+            {{anchorTo "#velcro-reference" placement="bottom-start" middleware=middleware}}
+          >Velcro</div>
         </template>
       );
 
@@ -48,27 +58,35 @@ module('floating-ui | anchorTo', function (hooks) {
     });
   });
 
-  module('@strategy', function () {
+  /**
+   * Floating UI middleware does not run with CSS anchor positioning.
+   */
+  module.if('@strategy', !USE_ANCHOR_POSITIONING, function () {
+    const middleware = [addDataAttributes()];
+
     test('has default value', async function (assert) {
       await render(
         <template>
           <div id="velcro-reference">Velcro reference</div>
-          <div id="velcro" {{anchorTo "#velcro-reference"}}>Velcro</div>
+          <div id="velcro" {{anchorTo "#velcro-reference" middleware=middleware}}>Velcro</div>
         </template>
       );
 
-      assert.dom('#velcro').hasStyle({ position: 'fixed' });
+      assert.dom('#velcro ').hasAttribute('data-strategy', 'fixed');
     });
 
     test('has named argument value', async function (assert) {
       await render(
         <template>
           <div id="velcro-reference">Velcro reference</div>
-          <div id="velcro" {{anchorTo "#velcro-reference" strategy="absolute"}}>Velcro</div>
+          <div
+            id="velcro"
+            {{anchorTo "#velcro-reference" strategy="absolute" middleware=middleware}}
+          >Velcro</div>
         </template>
       );
 
-      assert.dom('#velcro').hasStyle({ position: 'absolute' });
+      assert.dom('#velcro ').hasAttribute('data-strategy', 'absolute');
     });
   });
 

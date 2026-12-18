@@ -1,5 +1,17 @@
 # Changelog 
 
+## Release (2026-12-18)
+
+* ember-primitives 0.69.0 (minor)
+* @universal-ember/docs-support 0.10.2 (patch)
+
+#### :rocket: Enhancement
+* `ember-primitives`
+  * [#841](https://github.com/universal-ember/ember-primitives/pull/841) Add CSS anchor positioning behind a flag ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+
+#### Committers: 1
+- [@NullVoxPopuli](https://github.com/NullVoxPopuli)
+
 ## Release (2026-12-17)
 
 * ember-primitives 0.68.2 (patch)

@@ -47,7 +47,7 @@ import { loremIpsum } from "lorem-ipsum";
         border-radius: 4px;
         border: none;
         font-size: 90%;
-        filter: drop-shadow(0 0 0.75rem rgba(0, 0, 0, 0.4));
+        box-shadow: 0 0 0.75rem rgba(0, 0, 0, 0.4);
         z-index: 10;
       }
       .arrow {
@@ -211,7 +211,7 @@ import { Popover } from "ember-primitives";
         border-radius: 4px;
         border: none;
         font-size: 90%;
-        filter: drop-shadow(0 0 0.75rem rgba(0, 0, 0, 0.4));
+        box-shadow: 0 0 0.75rem rgba(0, 0, 0, 0.4);
         z-index: 10;
 
         &:hover,
@@ -308,7 +308,7 @@ const toggleSettings = () => settings.update((open) => !open);
         padding: 1rem;
         border-radius: 4px;
         font-size: 90%;
-        filter: drop-shadow(0 0 0.75rem rgba(0, 0, 0, 0.4));
+        box-shadow: 0 0 0.75rem rgba(0, 0, 0, 0.4);
         z-index: 10;
         border: 1px solid rgba(0, 255, 255, 0.6);
       }

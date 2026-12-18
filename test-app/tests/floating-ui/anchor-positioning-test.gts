@@ -251,5 +251,41 @@ module.if('floating-ui with anchor positioning', USE_ANCHOR_POSITIONING, functio
         assert.dom('#velcro').hasStyle({ position: 'absolute' });
       });
     });
+
+    test('an anchor-name from the CSS of the app stays', async function (assert) {
+      await render(
+        <template>
+          <style>
+            .app-anchor {
+              anchor-name: --app-anchor;
+              width: 200px;
+              height: 40px;
+            }
+            .app-anchored {
+              position: fixed;
+              position-anchor: --app-anchor;
+              top: anchor(bottom);
+              left: anchor(left);
+            }
+          </style>
+          <div id="velcro-reference" class="app-anchor">Velcro reference</div>
+          <div id="velcro" {{anchorTo "#velcro-reference"}}>Velcro</div>
+          <div id="app-anchored" class="app-anchored">The app's own</div>
+        </template>
+      );
+
+      const reference = findElement('#velcro-reference').getBoundingClientRect();
+
+      assert.strictEqual(
+        findElement('#velcro').getBoundingClientRect().top,
+        reference.bottom,
+        'the floating element is below its reference'
+      );
+      assert.strictEqual(
+        findElement('#app-anchored').getBoundingClientRect().top,
+        reference.bottom,
+        'the element that the app anchors with its own name is below the reference too'
+      );
+    });
   });
 });

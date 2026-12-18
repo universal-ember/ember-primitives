@@ -246,7 +246,36 @@ function getSheet() {
 let nextName = 0;
 
 const anchorNames = new WeakMap<Element, string>();
+const pendingAnchorNames = new Map<HTMLElement | SVGElement, string>();
 
+/**
+ * A read of the computed style after a write makes the browser compute the styles of the page again.
+ * A render that adds many floating elements would do that once for each element,
+ * so all reads happen first, then all writes.
+ */
+function applyAnchorNames() {
+  const pending = Array.from(pendingAnchorNames);
+
+  pendingAnchorNames.clear();
+
+  const existing = pending.map(([element]) =>
+    getComputedStyle(element).getPropertyValue('anchor-name')
+  );
+
+  pending.forEach(([element, name], index) => {
+    const names = existing[index];
+
+    element.style.setProperty(
+      'anchor-name',
+      !names || names === 'none' ? name : `${names}, ${name}`
+    );
+  });
+}
+
+/**
+ * The name is set in a microtask, before the browser renders.
+ * An `anchor-name` from the app's CSS stays.
+ */
 function anchorNameFor(element: HTMLElement | SVGElement) {
   let name = anchorNames.get(element);
 
@@ -254,9 +283,9 @@ function anchorNameFor(element: HTMLElement | SVGElement) {
     name = `--ember-primitives-anchor-${nextName++}`;
     anchorNames.set(element, name);
 
-    const existing = getComputedStyle(element).getPropertyValue('anchor-name');
+    if (pendingAnchorNames.size === 0) queueMicrotask(applyAnchorNames);
 
-    element.style.setProperty('anchor-name', existing === 'none' ? name : `${existing}, ${name}`);
+    pendingAnchorNames.set(element, name);
   }
 
   return name;
@@ -425,23 +454,31 @@ let arrowObserver: ResizeObserver | undefined;
  */
 function observeArrowSize(arrow: HTMLElement) {
   arrowObserver ??= new ResizeObserver((entries) => {
-    for (const entry of entries) {
+    const sized = entries.flatMap((entry) => {
       const target = entry.target as HTMLElement;
       const size = entry.borderBoxSize[0];
 
-      if (!size || size.inlineSize === 0 || size.blockSize === 0) continue;
+      if (!size || size.inlineSize === 0 || size.blockSize === 0) return [];
 
       /**
-       * These go on the floating element, because that is where
+       * The sizes go on the floating element, because that is where
        * the custom properties that use them resolve.
        */
       const floating = target.closest<HTMLElement>(`[${ANCHORED}]`);
 
-      if (!floating) continue;
+      return floating ? [{ target, size, floating }] : [];
+    });
 
+    /**
+     * The warning reads the computed style, so all reads come before the writes, as in `applyAnchorNames`.
+     */
+    for (const { floating } of sized) {
+      warnAboutArrowContainingBlock(floating);
+    }
+
+    for (const { target, size, floating } of sized) {
       floating.style.setProperty(ARROW_HALF_WIDTH, `${size.inlineSize / 2}px`);
       floating.style.setProperty(ARROW_HALF_HEIGHT, `${size.blockSize / 2}px`);
-      warnAboutArrowContainingBlock(floating);
       arrowObserver?.unobserve(target);
     }
   });

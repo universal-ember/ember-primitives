@@ -171,16 +171,59 @@ export const anchorTo = eModifier<Signature>(
       void setData?.(middlewareData['metadata']);
     };
 
-    void update();
+    let stop: (() => void) | undefined;
+    let removed = false;
 
-    // eslint-disable-next-line @typescript-eslint/no-misused-promises
-    const cleanup = autoUpdate(referenceElement, floatingElement, update);
+    const start = () => {
+      if (removed) return;
+
+      // eslint-disable-next-line @typescript-eslint/no-misused-promises
+      stop ??= autoUpdate(referenceElement, floatingElement, update);
+    };
+
+    /**
+     * A closed popover is not on the page, so it is placed when it opens.
+     * Each placement measures the page, and listens for scroll and resize,
+     * so a page with many closed popovers, such as tooltips, stays fast.
+     */
+    const isClosed = () =>
+      floatingElement.hasAttribute('popover') && !floatingElement.matches(':popover-open');
+
+    const toggle = (event: Event) => {
+      if ((event as ToggleEvent).newState === 'open') {
+        start();
+
+        return;
+      }
+
+      stop?.();
+      stop = undefined;
+    };
+
+    floatingElement.addEventListener('toggle', toggle);
+
+    if (isClosed()) {
+      /**
+       * A modifier before this one can still open the popover, or make it a plain element,
+       * in a microtask. A plain element sends no `toggle` event.
+       */
+      queueMicrotask(() => {
+        if (!isClosed()) start();
+      });
+    } else {
+      start();
+    }
 
     /**
      * in the function-modifier manager, teardown of the previous modifier
      * occurs before setup of the next
      * https://github.com/ember-modifier/ember-modifier/blob/main/ember-modifier/src/-private/function-based/modifier-manager.ts#L58
      */
-    return cleanup;
+    return () => {
+      removed = true;
+      floatingElement.removeEventListener('toggle', toggle);
+      stop?.();
+      stop = undefined;
+    };
   }
 );

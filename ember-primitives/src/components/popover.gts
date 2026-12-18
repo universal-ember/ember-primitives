@@ -78,7 +78,10 @@ export interface Signature {
   };
 }
 
-const showPopover = eModifier<{ Element: Element }>((element) => {
+const showPopover = eModifier<{
+  Element: Element;
+  Args: { Named: { open?: boolean } };
+}>((element, _: [], { open = true }) => {
   const el = element as HTMLElement;
   let removed = false;
 
@@ -99,7 +102,7 @@ const showPopover = eModifier<{ Element: Element }>((element) => {
       if (el instanceof HTMLDialogElement) {
         el.setAttribute("open", "");
       }
-    } else if (el.isConnected) {
+    } else if (open && el.isConnected) {
       el.showPopover();
     }
   };
@@ -155,6 +158,17 @@ const Content: TOC<{
      * ```
      */
     as?: string;
+    /**
+     * Whether the content is open, in the top layer.
+     * The default is `true`: the content is open while it renders.
+     *
+     * Set it to `false` to open the content yourself, with `showPopover()`,
+     * for example a tooltip on hover. While the content is closed, it is
+     * not placed, so it does not listen for scroll and resize.
+     *
+     * Inside another popover, the content is not in the top layer, and it always shows.
+     */
+    open?: boolean;
   };
   Blocks: { default: [] };
 }> = <template>
@@ -163,7 +177,7 @@ const Content: TOC<{
           https://github.com/tildeio/ember-element-helper/issues/91
           https://github.com/typed-ember/glint/issues/610
     }}
-    <El popover="manual" {{showPopover}} {{@floating}} ...attributes>
+    <El popover="manual" {{showPopover open=@open}} {{@floating}} ...attributes>
       {{yield}}
     </El>
   {{/let}}

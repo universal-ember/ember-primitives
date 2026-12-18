@@ -217,22 +217,31 @@ function rule(name: string, declarations: Record<string, string>) {
   return `@position-try ${name} { ${body} }`;
 }
 
-const PLACEMENTS = SIDES.flatMap((side) => placementsOn(side));
+let sheet: CSSStyleSheet | undefined;
 
 /**
  * One rule for each placement, and custom properties hold the spacing.
  * So the sheet never changes, and elements have nothing to clean up.
  *
  * :where(), so that any width from the app has precedence.
+ *
+ * The sheet is made on first use, so that an app without the flag does not pay for it.
  */
-const sheet = new CSSStyleSheet();
+function getSheet() {
+  if (sheet) return sheet;
 
-sheet.replaceSync(
-  [`:where([${ANCHORED}]) { width: max-content; max-width: 100vw; }`]
-    .concat(PLACEMENTS.map((p) => rule(ruleNameFor(p), declarationsFor(p))))
-    .concat(PLACEMENTS.map((p) => rule(arrowRuleNameFor(p), arrowDeclarationsFor(p))))
-    .join('\n')
-);
+  const placements = SIDES.flatMap((side) => placementsOn(side));
+
+  sheet = new CSSStyleSheet();
+  sheet.replaceSync(
+    [`:where([${ANCHORED}]) { width: max-content; max-width: 100vw; }`]
+      .concat(placements.map((p) => rule(ruleNameFor(p), declarationsFor(p))))
+      .concat(placements.map((p) => rule(arrowRuleNameFor(p), arrowDeclarationsFor(p))))
+      .join('\n')
+  );
+
+  return sheet;
+}
 
 let nextName = 0;
 
@@ -309,8 +318,10 @@ export function setupFloating(
   const root = floating.getRootNode() as Document | ShadowRoot;
   const referenceName = anchorNameFor(reference);
 
-  if (!root.adoptedStyleSheets.includes(sheet)) {
-    root.adoptedStyleSheets.push(sheet);
+  const anchorSheet = getSheet();
+
+  if (!root.adoptedStyleSheets.includes(anchorSheet)) {
+    root.adoptedStyleSheets.push(anchorSheet);
   }
 
   floating.setAttribute(ANCHORED, '');

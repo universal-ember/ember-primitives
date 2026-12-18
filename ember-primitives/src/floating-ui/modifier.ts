@@ -89,7 +89,7 @@ export interface Signature {
   };
 }
 
-const floatingUiAnchorTo = eModifier<Signature>(
+const floatingUiAnchorTo = /* @__PURE__ */ eModifier<Signature>(
   (
     floatingElement,
     [_referenceElement],

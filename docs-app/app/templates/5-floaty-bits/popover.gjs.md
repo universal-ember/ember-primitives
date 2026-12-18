@@ -108,7 +108,13 @@ export default defineConfig({
 });
 ```
 
-The flag applies to `<Popover>`, `<Menu>`, `<FloatingUI>`, and `anchorTo`, and it needs current browsers. In development, the browser console shows the browser bugs that affect floating elements.
+The flag applies to `<Popover>`, `<Menu>`, `<FloatingUI>`, and `anchorTo`. In development, the browser console shows the browser bugs that affect floating elements.
+
+The flag needs these browsers or later:
+
+- Chrome and Edge 132
+- Firefox 147
+- Safari 26
 
 With the flag, these behaviors change:
 
@@ -129,6 +135,15 @@ Do not use `filter`, `backdrop-filter`, `transform`, or `contain` on the popover
 - A reference element must generate a CSS box. An `<svg>` does, but a shape inside of an `<svg>` does not.
 - Firefox does not detect a clip from a `position: fixed` scroll container ([bug 2107220](https://bugzilla.mozilla.org/show_bug.cgi?id=2107220)).
 - Firefox does not keep a centered popover inside of the viewport during a scroll in a nested scroll container ([bug 2101099](https://bugzilla.mozilla.org/show_bug.cgi?id=2101099)).
+
+### Browser bugs
+
+ember-primitives has a workaround for each of these bugs:
+
+- Firefox does not move a popover inside of another popover during a scroll until the next layout ([bug 2107205](https://bugzilla.mozilla.org/show_bug.cgi?id=2107205)).
+- Safari does not move an arrow during a scroll until the next layout ([bug 336684](https://bugs.webkit.org/show_bug.cgi?id=336684)).
+
+Each workaround adds a scroll listener. A popover with no arrow that is not nested has no scroll listener.
 
 ## Disabled button with tooltip
 

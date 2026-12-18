@@ -76,7 +76,7 @@ const TOLERANCE = 1;
  * A reference can already be clipped on one side when a clip starts on another side.
  * Only the visible ratio changes then, so a threshold at 1 alone does not report it.
  */
-const THRESHOLDS = Array.from({ length: 21 }, (_, index) => index / 20);
+const THRESHOLDS = /* @__PURE__ */ Array.from({ length: 21 }, (_, index) => index / 20);
 
 function isClippedOn(entry: IntersectionObserverEntry, side: Side) {
   const { boundingClientRect: full, intersectionRect: visible } = entry;
@@ -84,10 +84,62 @@ function isClippedOn(entry: IntersectionObserverEntry, side: Side) {
   return Math.abs(full[side] - visible[side]) > TOLERANCE;
 }
 
+type ClipListener = (entry: IntersectionObserverEntry) => void;
+
+const clipListeners = new Map<Element, Set<ClipListener>>();
+const lastClipEntries = new WeakMap<Element, IntersectionObserverEntry>();
+let clipObserver: IntersectionObserver | undefined;
+
+/**
+ * All floating elements share one observer, because each observer has its own cost
+ * on each frame, and a page can have many floating elements.
+ */
+function observeClip(reference: Element, listener: ClipListener) {
+  clipObserver ??= new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        lastClipEntries.set(entry.target, entry);
+
+        for (const each of clipListeners.get(entry.target) ?? []) {
+          each(entry);
+        }
+      }
+    },
+    { threshold: THRESHOLDS }
+  );
+
+  let listeners = clipListeners.get(reference);
+
+  if (listeners) {
+    /**
+     * The observer only reports a reference once when it starts to observe it.
+     */
+    const last = lastClipEntries.get(reference);
+
+    if (last) listener(last);
+  } else {
+    listeners = new Set();
+    clipListeners.set(reference, listeners);
+    clipObserver.observe(reference);
+  }
+
+  listeners.add(listener);
+
+  return () => {
+    listeners.delete(listener);
+
+    if (listeners.size > 0) return;
+
+    clipListeners.delete(reference);
+    lastClipEntries.delete(reference);
+    clipObserver?.unobserve(reference);
+  };
+}
+
 /**
  * The `anchorTo` modifier for apps that opt in to CSS anchor positioning.
  */
-export const anchorTo = eModifier<Signature>(
+export const anchorTo = /* @__PURE__ */ eModifier<Signature>(
   (
     floatingElement,
     [_referenceElement],
@@ -140,25 +192,16 @@ export const anchorTo = eModifier<Signature>(
      * CSS has no way to flip for a clipped reference, because a floating element
      * only knows about its containing block. An observer knows about every clip.
      */
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[entries.length - 1];
+    const stopObserving = observeClip(referenceElement, (entry) => {
+      style.setProperty('visibility', entry.isIntersecting ? '' : 'hidden');
 
-        if (!entry) return;
+      const next = isClippedOn(entry, side);
 
-        style.setProperty('visibility', entry.isIntersecting ? '' : 'hidden');
+      if (next === isClipped) return;
 
-        const next = isClippedOn(entry, side);
-
-        if (next === isClipped) return;
-
-        isClipped = next;
-        applyPlacements(floatingElement, placementsFor(placement, isClipped));
-      },
-      { threshold: THRESHOLDS }
-    );
-
-    observer.observe(referenceElement);
+      isClipped = next;
+      applyPlacements(floatingElement, placementsFor(placement, isClipped));
+    });
 
     /**
      * in the function-modifier manager, teardown of the previous modifier
@@ -166,7 +209,7 @@ export const anchorTo = eModifier<Signature>(
      * https://github.com/ember-modifier/ember-modifier/blob/main/ember-modifier/src/-private/function-based/modifier-manager.ts#L58
      */
     return () => {
-      observer.disconnect();
+      stopObserving();
       stopChainWorkaround();
     };
   }

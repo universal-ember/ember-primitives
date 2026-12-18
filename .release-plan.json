@@ -1,24 +1,34 @@
 {
   "solution": {
     "ember-primitives": {
-      "impact": "patch",
-      "oldVersion": "0.68.1",
-      "newVersion": "0.68.2",
+      "impact": "minor",
+      "oldVersion": "0.68.2",
+      "newVersion": "0.69.0",
       "tagName": "latest",
       "constraints": [
         {
-          "impact": "patch",
-          "reason": "Appears in changelog section :bug: Bug Fix"
+          "impact": "minor",
+          "reason": "Appears in changelog section :rocket: Enhancement"
         }
       ],
       "pkgJSONPath": "./ember-primitives/package.json"
     },
     "@universal-ember/docs-support": {
-      "oldVersion": "0.10.1"
+      "impact": "patch",
+      "oldVersion": "0.10.1",
+      "newVersion": "0.10.2",
+      "tagName": "latest",
+      "constraints": [
+        {
+          "impact": "patch",
+          "reason": "Has dependency `workspace:^` on ember-primitives"
+        }
+      ],
+      "pkgJSONPath": "./packages/docs-support/package.json"
     },
     "which-heading-do-i-need": {
       "oldVersion": "0.4.2"
     }
   },
-  "description": "## Release (2026-12-17)\n\n* ember-primitives 0.68.2 (patch)\n\n#### :bug: Bug Fix\n* `ember-primitives`\n  * [#873](https://github.com/universal-ember/ember-primitives/pull/873) Popover: show content once it is in the document ([@NullVoxPopuli](https://github.com/NullVoxPopuli))\n\n#### Committers: 1\n- [@NullVoxPopuli](https://github.com/NullVoxPopuli)\n"
+  "description": "## Release (2026-12-18)\n\n* ember-primitives 0.69.0 (minor)\n* @universal-ember/docs-support 0.10.2 (patch)\n\n#### :rocket: Enhancement\n* `ember-primitives`\n  * [#841](https://github.com/universal-ember/ember-primitives/pull/841) Add CSS anchor positioning behind a flag ([@NullVoxPopuli](https://github.com/NullVoxPopuli))\n\n#### Committers: 1\n- [@NullVoxPopuli](https://github.com/NullVoxPopuli)\n"
 }

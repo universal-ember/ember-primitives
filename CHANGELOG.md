@@ -2,6 +2,22 @@
 
 ## Release (2026-12-18)
 
+* @universal-ember/docs-support 0.10.3 (patch)
+
+#### :bug: Bug Fix
+* `@universal-ember/docs-support`
+  * [#881](https://github.com/universal-ember/ember-primitives/pull/881) docs-support: fix the page column collapsing in Firefox ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+
+#### :memo: Documentation
+* `@universal-ember/docs-support`
+  * [#796](https://github.com/universal-ember/ember-primitives/pull/796) style(docs): restyle home page ([@olenderhub](https://github.com/olenderhub))
+
+#### Committers: 2
+- Hubert Olender ([@olenderhub](https://github.com/olenderhub))
+- [@NullVoxPopuli](https://github.com/NullVoxPopuli)
+
+## Release (2026-12-18)
+
 * ember-primitives 0.69.1 (patch)
 
 #### :bug: Bug Fix

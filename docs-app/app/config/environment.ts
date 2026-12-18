@@ -8,7 +8,10 @@ import { getGlobalConfig } from '@embroider/macros/src/addon/runtime';
 const ENV = {
   modulePrefix: 'docs-app',
   environment: import.meta.env.DEV ? 'development' : 'production',
-  rootURL: '/',
+  /**
+   * The docs also build under /anchor-positioning/, with CSS anchor positioning on.
+   */
+  rootURL: import.meta.env.BASE_URL,
   locationType: 'history',
   EmberENV: {},
   APP: {},

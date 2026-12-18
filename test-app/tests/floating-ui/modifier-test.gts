@@ -4,7 +4,12 @@ import { setupRenderingTest } from 'ember-qunit';
 
 import { anchorTo } from 'ember-primitives/floating-ui';
 
-import { addDataAttributes, findElement, resetTestingContainerDimensions } from './test-helpers';
+import {
+  addDataAttributes,
+  findElement,
+  resetTestingContainerDimensions,
+  USE_ANCHOR_POSITIONING,
+} from './test-helpers';
 
 module('floating-ui | anchorTo', function (hooks) {
   setupRenderingTest(hooks);
@@ -53,7 +58,10 @@ module('floating-ui | anchorTo', function (hooks) {
     });
   });
 
-  module('@strategy', function () {
+  /**
+   * Floating UI middleware does not run with CSS anchor positioning.
+   */
+  module.if('@strategy', !USE_ANCHOR_POSITIONING, function () {
     const middleware = [addDataAttributes()];
 
     test('has default value', async function (assert) {

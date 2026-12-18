@@ -47,7 +47,7 @@ import { loremIpsum } from "lorem-ipsum";
         border-radius: 4px;
         border: none;
         font-size: 90%;
-        filter: drop-shadow(0 0 0.75rem rgba(0, 0, 0, 0.4));
+        box-shadow: 0 0 0.75rem rgba(0, 0, 0, 0.4);
         z-index: 10;
       }
       .arrow {
@@ -95,6 +95,63 @@ A sticky site header does not clip anything, so it does not cause a flip. To inc
   ...
 </Popover>
 ```
+
+## CSS anchor positioning
+
+By default, floating elements use [Floating UI](https://floating-ui.com/). To use [CSS anchor positioning](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_anchor_positioning) instead, set this flag in your Vite config:
+
+```js
+export default defineConfig({
+  define: {
+    "import.meta.env.EMBER_PRIMITIVES_ANCHOR_POSITIONING": "true",
+  },
+});
+```
+
+The flag applies to `<Popover>`, `<Menu>`, `<FloatingUI>`, and `anchorTo`. In development, the browser console shows the browser bugs that affect floating elements. To try it, open [these docs with the flag on](/anchor-positioning/).
+
+<Callout>
+
+With the flag, semver does not apply to floating elements. When browsers fix the bugs below, ember-primitives will remove its workarounds, and floating elements can behave differently in a minor or patch release.
+
+</Callout>
+
+The flag needs these browsers or later:
+
+- Chrome and Edge 132
+- Firefox 147
+- Safari 26
+
+With the flag, these behaviors change:
+
+- `elementContext` and `fallbackPlacements` in `@flipOptions` do nothing, so the popover always flips for both conditions in [Flipping](#flipping). `@flipOptions` only uses `padding`.
+- `@middleware` and `@hideOptions` do nothing, and the `data` block param is always `undefined`. CSS selects the final side, and the browser does not report it.
+- After a flip, the popover stays on the new side until that side has no room. Without the flag, the popover goes back as soon as its placement has room.
+- A popover with no room on any side moves over its anchor. Without the flag, part of the popover goes outside of the viewport.
+- `@strategy="absolute"` flips at the edges of the page, and not at the edges of the viewport.
+
+### Arrows
+
+Add `{{p.arrow}}` to an element inside of `<p.Content>`. The element is centered on the edge of the popover that faces the reference element, and CSS moves it after a flip. So a square with `transform: rotate(45deg)` needs no other styles.
+
+The arrow is measured once, when the popover shows. If the arrow changes size after that, it stays off center until the popover renders again.
+
+Do not use `filter`, `backdrop-filter`, `transform`, or `contain` on the popover content. Each of these makes the content the containing block of the arrow, and then the arrow cannot find the reference element. This is how CSS works in all browsers, and not a browser bug. Use `box-shadow` for a shadow.
+
+### Limits
+
+- A reference element must generate a CSS box. An `<svg>` does, but a shape inside of an `<svg>` does not.
+- Firefox does not detect a clip from a `position: fixed` scroll container ([bug 2107220](https://bugzilla.mozilla.org/show_bug.cgi?id=2107220)).
+- Firefox does not keep a centered popover inside of the viewport during a scroll in a nested scroll container ([bug 2101099](https://bugzilla.mozilla.org/show_bug.cgi?id=2101099)).
+
+### Browser bugs
+
+ember-primitives has a workaround for each of these bugs:
+
+- Firefox does not move a popover inside of another popover during a scroll until the next layout ([bug 2107205](https://bugzilla.mozilla.org/show_bug.cgi?id=2107205)).
+- Safari does not move an arrow during a scroll until the next layout ([bug 336684](https://bugs.webkit.org/show_bug.cgi?id=336684)).
+
+Each workaround adds a scroll listener. A popover with no arrow that is not nested has no scroll listener.
 
 ## Disabled button with tooltip
 
@@ -154,7 +211,7 @@ import { Popover } from "ember-primitives";
         border-radius: 4px;
         border: none;
         font-size: 90%;
-        filter: drop-shadow(0 0 0.75rem rgba(0, 0, 0, 0.4));
+        box-shadow: 0 0 0.75rem rgba(0, 0, 0, 0.4);
         z-index: 10;
 
         &:hover,
@@ -251,7 +308,7 @@ const toggleSettings = () => settings.update((open) => !open);
         padding: 1rem;
         border-radius: 4px;
         font-size: 90%;
-        filter: drop-shadow(0 0 0.75rem rgba(0, 0, 0, 0.4));
+        box-shadow: 0 0 0.75rem rgba(0, 0, 0, 0.4);
         z-index: 10;
         border: 1px solid rgba(0, 255, 255, 0.6);
       }

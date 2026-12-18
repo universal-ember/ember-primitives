@@ -6,6 +6,8 @@ The `anchorTo` modifier provides a wrapper for using [Floating UI](https://float
 
 The usage of a 3rd-party library will be removed when [CSS Anchor Positioning](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_anchor_positioning) lands and is widely supported (This component and modifier will still exist for the purpose of wiring up the ids between anchor and target). 
 
+To use CSS anchor positioning now, see [CSS anchor positioning](/5-floaty-bits/popover.md#css-anchor-positioning).
+
 </Callout>
 
 Several of Floating UI's functions and [middleware](https://floating-ui.com/docs/middleware) are used to create an experience out of the box that is useful and expected.

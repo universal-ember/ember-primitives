@@ -5,9 +5,16 @@ import { setupRenderingTest } from 'ember-qunit';
 import { modifier } from 'ember-modifier';
 import { FloatingUI } from 'ember-primitives/floating-ui';
 
-import { findElement, resetTestingContainerDimensions } from './test-helpers';
+import {
+  findElement,
+  resetTestingContainerDimensions,
+  USE_ANCHOR_POSITIONING,
+} from './test-helpers';
 
-module('floating-ui | component (main)', function (hooks) {
+/**
+ * These tests read the Floating UI `data`, which CSS anchor positioning does not have.
+ */
+module.if('floating-ui | component (main)', !USE_ANCHOR_POSITIONING, function (hooks) {
   setupRenderingTest(hooks);
 
   hooks.beforeEach(function () {

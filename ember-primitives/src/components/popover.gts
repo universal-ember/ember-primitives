@@ -6,6 +6,8 @@ import { modifier as eModifier } from "ember-modifier";
 import { cell } from "ember-resources";
 
 import { FloatingUI } from "../floating-ui.ts";
+import { USE_ANCHOR_POSITIONING } from "../floating-ui/anchor-positioning.ts";
+import { applyArrow } from "../floating-ui/position.ts";
 
 import type { Signature as FloatingUiComponentSignature } from "../floating-ui/component.gts";
 import type { Signature as HookSignature } from "../floating-ui/modifier.ts";
@@ -196,8 +198,8 @@ const arrowSides = {
 type Direction = "top" | "bottom" | "left" | "right";
 type Placement = `${Direction}${"" | "-start" | "-end"}`;
 
-const attachArrow: ModifierLike<AttachArrowSignature> = eModifier<AttachArrowSignature>(
-  (element, _: [], named) => {
+const attachArrow: ModifierLike<AttachArrowSignature> =
+  /* @__PURE__ */ eModifier<AttachArrowSignature>((element, _: [], named) => {
     if (element === named.arrowElement.current) {
       if (!named.data) return;
       if (!named.data.middlewareData) return;
@@ -227,8 +229,21 @@ const attachArrow: ModifierLike<AttachArrowSignature> = eModifier<AttachArrowSig
       await Promise.resolve();
       named.arrowElement.set(element);
     })();
-  },
+  });
+
+/**
+ * With CSS anchor positioning, the arrow places itself, and needs no Floating UI middleware.
+ */
+const anchoredArrow = /* @__PURE__ */ eModifier<{ Element: HTMLElement }>((element) =>
+  applyArrow(element),
 );
+
+/**
+ * These are module-level choices, so that a build with the flag does not include Floating UI.
+ */
+const arrowModifier = USE_ANCHOR_POSITIONING
+  ? (anchoredArrow as unknown as typeof attachArrow)
+  : attachArrow;
 
 const ArrowElement: () => ReturnType<typeof cell<HTMLElement>> = () => cell<HTMLElement>();
 
@@ -242,6 +257,10 @@ function maybeAddArrow(middleware: Middleware[] | undefined, element: Element | 
   return result;
 }
 
+const middlewareWithArrow = USE_ANCHOR_POSITIONING
+  ? (middleware: Middleware[] | undefined) => middleware
+  : maybeAddArrow;
+
 function flipOptions(options: HookSignature["Args"]["Named"]["flipOptions"]) {
   return {
     elementContext: "both" as const,
@@ -254,23 +273,21 @@ export const Popover: TOC<Signature> = <template>
     <FloatingUI
       @placement={{@placement}}
       @strategy={{@strategy}}
-      @middleware={{maybeAddArrow @middleware arrowElement.current}}
+      @middleware={{middlewareWithArrow @middleware arrowElement.current}}
       @flipOptions={{flipOptions @flipOptions}}
       @shiftOptions={{@shiftOptions}}
       @offsetOptions={{@offsetOptions}}
       as |reference floating extra|
     >
-      {{#let (modifier attachArrow arrowElement=arrowElement data=extra.data) as |arrow|}}
-        {{yield
-          (hash
-            reference=reference
-            setReference=extra.setReference
-            Content=(component Content floating=floating)
-            data=extra.data
-            arrow=arrow
-          )
-        }}
-      {{/let}}
+      {{yield
+        (hash
+          reference=reference
+          setReference=extra.setReference
+          Content=(component Content floating=floating)
+          data=extra.data
+          arrow=(modifier arrowModifier arrowElement=arrowElement data=extra.data)
+        )
+      }}
     </FloatingUI>
   {{/let}}
 </template>;

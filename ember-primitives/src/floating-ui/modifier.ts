@@ -3,6 +3,8 @@ import { assert } from '@ember/debug';
 import { autoUpdate, computePosition, hide, offset, shift } from '@floating-ui/dom';
 import { modifier as eModifier } from 'ember-modifier';
 
+import { USE_ANCHOR_POSITIONING } from './anchor-positioning.ts';
+import { anchorTo as cssAnchorTo } from './css-modifier.ts';
 import { exposeMetadata, flipTo } from './middleware.ts';
 
 import type { AnchorFlipOptions } from './middleware.ts';
@@ -87,21 +89,7 @@ export interface Signature {
   };
 }
 
-/**
- * A modifier to apply to the _floating_ element.
- * This is what will anchor to the reference element.
- *
- * Example
- * ```gjs
- * import { anchorTo } from 'ember-primitives/floating-ui';
- *
- * <template>
- *   <button id="my-button"> ... </button>
- *   <menu {{anchorTo "#my-button"}}> ... </menu>
- * </template>
- * ```
- */
-export const anchorTo = eModifier<Signature>(
+const floatingUiAnchorTo = /* @__PURE__ */ eModifier<Signature>(
   (
     floatingElement,
     [_referenceElement],
@@ -184,3 +172,29 @@ export const anchorTo = eModifier<Signature>(
     return cleanup;
   }
 );
+
+/**
+ * A modifier to apply to the _floating_ element.
+ * This is what will anchor to the reference element.
+ *
+ * Example
+ * ```gjs
+ * import { anchorTo } from 'ember-primitives/floating-ui';
+ *
+ * <template>
+ *   <button id="my-button"> ... </button>
+ *   <menu {{anchorTo "#my-button"}}> ... </menu>
+ * </template>
+ * ```
+ *
+ * With `import.meta.env.EMBER_PRIMITIVES_ANCHOR_POSITIONING`, this uses CSS anchor positioning.
+ * It then ignores these arguments:
+ * - `middleware`
+ * - `hideOptions`
+ * - `setData`
+ * - `elementContext` and `fallbackPlacements` in `flipOptions`
+ * - an `offsetOptions` function
+ */
+export const anchorTo = USE_ANCHOR_POSITIONING
+  ? (cssAnchorTo as unknown as typeof floatingUiAnchorTo)
+  : floatingUiAnchorTo;

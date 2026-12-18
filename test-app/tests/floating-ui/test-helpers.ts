@@ -3,6 +3,12 @@ import { find } from '@ember/test-helpers';
 
 import type { Middleware } from '@floating-ui/dom';
 
+/**
+ * CI runs the suite a second time with CSS anchor positioning.
+ * Some tests only apply to one of the two implementations.
+ */
+export const USE_ANCHOR_POSITIONING = import.meta.env.EMBER_PRIMITIVES_ANCHOR_POSITIONING === true;
+
 // Floating UI middleware
 // provides data-* attributes for values in test assertions
 export function addDataAttributes(): Middleware {

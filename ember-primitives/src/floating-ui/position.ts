@@ -270,8 +270,9 @@ function rootsOf(element: Element) {
  * Until the next layout, a browser can leave an element behind during a scroll:
  *
  * - Firefox does not follow a reference inside of another floating element.
- *   https://bugzilla.mozilla.org/show_bug.cgi?id=2002789
+ *   https://bugzilla.mozilla.org/show_bug.cgi?id=2107205
  * - WebKit does not move an arrow, which is `fixed` inside of the floating element.
+ *   https://bugs.webkit.org/show_bug.cgi?id=336684
  *
  * A change to the gap that is too small to see causes that layout.
  *

@@ -128,7 +128,7 @@ Do not use `filter`, `backdrop-filter`, `transform`, or `contain` on the popover
 
 - A reference element must generate a CSS box. An `<svg>` does, but a shape inside of an `<svg>` does not.
 - Firefox does not detect a clip from a `position: fixed` scroll container.
-- Firefox does not keep a centered popover inside of the viewport during a scroll in a nested scroll container.
+- Firefox does not keep a centered popover inside of the viewport during a scroll in a nested scroll container ([bug 2101099](https://bugzilla.mozilla.org/show_bug.cgi?id=2101099)).
 
 ## Disabled button with tooltip
 

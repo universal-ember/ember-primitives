@@ -2,10 +2,19 @@ import Component from "@glimmer/component";
 
 import type Owner from "@ember/owner";
 
-// index.html has the production-fingerprinted references to these links
-// Ideally, we'd have some pre-processor scan everything for references to
-// assets in public, but idk how to set that up
-const getStyles = () => [...document.querySelectorAll("link")].map((link) => link.href);
+/**
+ * Each `<link rel="stylesheet">` becomes an `@import` and each `<style>` is copied as-is,
+ * in document order so the cascade matches the page.
+ * Vite's dev server injects CSS as `<style>` tags, so those must be copied too.
+ */
+const getStyles = () =>
+  Array.from(
+    document.head.querySelectorAll<HTMLLinkElement | HTMLStyleElement>(
+      'link[rel~="stylesheet"], style',
+    ),
+    (element) =>
+      element instanceof HTMLLinkElement ? `@import "${element.href}";` : element.textContent,
+  );
 
 /**
  * style + native @import
@@ -14,13 +23,11 @@ const getStyles = () => [...document.querySelectorAll("link")].map((link) => lin
  * link is only valid in the head element.
  */
 const Styles = <template>
-  <style>
-    {{#each (getStyles) as |styleHref|}}
-
-      @import "{{styleHref}}";
-
-    {{/each}}
-  </style>
+  {{#each (getStyles) as |css|}}
+    <style>
+      {{css}}
+    </style>
+  {{/each}}
 </template>;
 
 /**

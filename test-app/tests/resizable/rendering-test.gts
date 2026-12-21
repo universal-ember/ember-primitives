@@ -376,6 +376,92 @@ module('Rendering | <Resizable>', function (hooks) {
 
       assert.dom('[data-test-handle]').hasAria('valuenow', '30');
     });
+
+    test('a minSize in pixels is respected while dragging', async function (assert) {
+      await render(
+        <template>
+          {{! template-lint-disable no-inline-styles }}
+          <div style="width: 508px; height: 200px;">
+            <Resizable>
+              <Panel @minSize="150px" data-test-a>a</Panel>
+              <Handle data-test-handle />
+              <Panel data-test-b>b</Panel>
+            </Resizable>
+          </div>
+        </template>
+      );
+
+      // 150px of the 500px that the two panels share (the handle is 8px)
+      assert.dom('[data-test-handle]').hasAria('valuemin', '30');
+
+      await drag('[data-test-handle]', { from: 300, to: -1000 });
+
+      const a = document.querySelector<HTMLElement>('[data-test-a]')?.offsetWidth;
+
+      assert.strictEqual(a, 150, 'a stopped at its minSize');
+      assert.dom('[data-test-handle]').hasAria('valuenow', '30');
+
+      await triggerKeyEvent('[data-test-handle]', 'keydown', 'ArrowLeft');
+
+      assert.dom('[data-test-handle]').hasAria('valuenow', '30', 'the keyboard stops there too');
+    });
+
+    test('a minSize in pixels holds when the group gets smaller', async function (assert) {
+      await render(
+        <template>
+          {{! template-lint-disable no-inline-styles }}
+          <div style="width: 508px; height: 200px;" data-test-container>
+            <Resizable>
+              <Panel @minSize="150px" @size={{40}} data-test-a>a</Panel>
+              <Handle data-test-handle />
+              <Panel data-test-b>b</Panel>
+            </Resizable>
+          </div>
+        </template>
+      );
+
+      assert.strictEqual(
+        document.querySelector<HTMLElement>('[data-test-a]')?.offsetWidth,
+        200,
+        'a starts at 40%'
+      );
+
+      const container = document.querySelector<HTMLElement>('[data-test-container]');
+
+      if (!container) throw new Error('Could not find the container');
+
+      container.style.width = '258px';
+
+      assert.strictEqual(
+        document.querySelector<HTMLElement>('[data-test-a]')?.offsetWidth,
+        150,
+        'a keeps 150px, not 40% of 250px'
+      );
+    });
+
+    test('a minSize in pixels follows the orientation', async function (assert) {
+      await render(
+        <template>
+          {{! template-lint-disable no-inline-styles }}
+          <div style="width: 200px; height: 508px;">
+            <Resizable @orientation="vertical">
+              <Panel @minSize="150px" data-test-a>a</Panel>
+              <Handle data-test-handle />
+              <Panel data-test-b>b</Panel>
+            </Resizable>
+          </div>
+        </template>
+      );
+
+      await drag('[data-test-handle]', { from: 300, to: -1000, axis: 'y' });
+
+      assert.strictEqual(
+        document.querySelector<HTMLElement>('[data-test-a]')?.offsetHeight,
+        150,
+        'a stopped at its minSize'
+      );
+      assert.dom('[data-test-handle]').hasAria('valuemin', '30');
+    });
   });
 
   module('collapsible', function () {
@@ -575,6 +661,31 @@ module('Rendering | <Resizable>', function (hooks) {
 
       assert.verifySteps(['collapsed: true', 'collapsed: false', 'collapsed: true']);
       assert.dom('[data-test-a]').hasAttribute('data-collapsed');
+    });
+
+    test('a collapsed panel drops its minSize in pixels', async function (assert) {
+      await render(
+        <template>
+          {{! template-lint-disable no-inline-styles }}
+          <div style="width: 508px; height: 200px;">
+            <Resizable>
+              <Panel @collapsible={{true}} @minSize="150px" data-test-a>a</Panel>
+              <Handle data-test-handle />
+              <Panel data-test-b>b</Panel>
+            </Resizable>
+          </div>
+        </template>
+      );
+
+      await triggerKeyEvent('[data-test-handle]', 'keydown', 'Enter');
+
+      assert.dom('[data-test-a]').hasAttribute('data-collapsed');
+      assert.strictEqual(document.querySelector<HTMLElement>('[data-test-a]')?.offsetWidth, 0);
+
+      await triggerKeyEvent('[data-test-handle]', 'keydown', 'Enter');
+
+      assert.dom('[data-test-a]').doesNotHaveAttribute('data-collapsed');
+      assert.strictEqual(document.querySelector<HTMLElement>('[data-test-a]')?.offsetWidth, 250);
     });
 
     test('Enter does nothing when the panel is not collapsible', async function (assert) {

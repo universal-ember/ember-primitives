@@ -46,6 +46,14 @@ function requestedSizeOf(panel: Element): number | undefined {
   return numberAttribute(panel, 'data-size');
 }
 
+/**
+ * A `@minSize` in pixels, such as `"240px"`.
+ * The panel's CSS keeps it, so it holds also when the group gets smaller.
+ */
+function minLengthOf(panel: Element): string | null {
+  return panel.getAttribute('data-min-length');
+}
+
 function isCollapsible(panel: Element): boolean {
   return panel.hasAttribute('data-collapsible');
 }
@@ -167,6 +175,11 @@ interface DragState {
    * used to convert px deltas to % deltas.
    */
   totalPx: number;
+  /**
+   * The same total in CSS pixels, which a scale transform does not change,
+   * used to convert pixel `@minSize`s to %.
+   */
+  layoutPx: number;
   members: Members;
   move: (event: PointerEvent) => void;
   end: (event: PointerEvent) => void;
@@ -272,14 +285,14 @@ export class GroupState {
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ['data-orientation'],
+    attributeFilter: ['data-orientation', 'data-min-length'],
     // to distinguish real changes from same-value writes (see below)
     attributeOldValue: true,
   };
 
   static #handleMutations(mutations: MutationRecord[]): void {
     /**
-     * true = the group's own data-orientation changed,
+     * true = the group's data-orientation or a panel's data-min-length changed,
      * false = something in its subtree changed (membership check needed)
      */
     const affected = new Map<GroupState, boolean>();
@@ -290,7 +303,10 @@ export class GroupState {
       if (!(target instanceof Element)) continue;
 
       if (mutation.type === 'attributes') {
-        const group = GroupState.#observed.get(target as HTMLElement);
+        const owner = target.classList.contains(PANEL_CLASS)
+          ? target.closest<HTMLElement>(GROUP_SELECTOR)
+          : (target as HTMLElement);
+        const group = owner && GroupState.#observed.get(owner);
 
         /**
          * setAttribute queues a record even when the value is
@@ -389,6 +405,8 @@ export class GroupState {
     this.#knownHandles = handles;
 
     if (panels.length === 0) return;
+
+    this.#syncMinLengths(panels);
 
     let changed = false;
 
@@ -506,7 +524,7 @@ export class GroupState {
    * points, not derived from sizes -- rendered pixel sizes include
    * borders/padding, so a collapsed panel rarely measures exactly 0.)
    */
-  #apply(candidates: HTMLElement[], members: Members): void {
+  #apply(candidates: HTMLElement[], members: Members, layoutPx?: number): void {
     /**
      * With no unit fixed yet, nothing has ever been written, so every
      * panel renders at the CSS default -- an equal 1/n share.
@@ -527,7 +545,7 @@ export class GroupState {
       panel.style.flex = `${size / unit} 1 0px`;
     }
 
-    this.#syncHandles(members);
+    this.#syncHandles(members, layoutPx);
   }
 
   /**
@@ -535,7 +553,7 @@ export class GroupState {
    * immediately before it. (A splitter between two side-by-side panes
    * is oriented *vertically*, and vice-versa.)
    */
-  #syncHandles(members: Members): void {
+  #syncHandles(members: Members, layoutPx?: number): void {
     const { panels, handles } = members;
     const ariaOrientation = this.#isHorizontal ? 'vertical' : 'horizontal';
 
@@ -558,10 +576,59 @@ export class GroupState {
       // Panels render their own (component-owned, incrementing) id
       if (prev.id) setAttribute(handle, 'aria-controls', prev.id);
 
-      setAttribute(handle, 'aria-valuemin', `${minSizeOf(prev)}`);
+      const min =
+        minLengthOf(prev) === null
+          ? minSizeOf(prev)
+          : Math.round(this.#minSizeOf(prev, (layoutPx ??= this.#layoutPxOf(panels))));
+
+      setAttribute(handle, 'aria-valuemin', `${min}`);
       setAttribute(handle, 'aria-valuemax', `${maxSizeOf(prev)}`);
       setAttribute(handle, 'aria-valuenow', `${Math.round(this.#sizes.get(prev) ?? 0)}`);
     }
+  }
+
+  /**
+   * The CSS min-width (or min-height) holds a pixel `@minSize` at any size of the group.
+   * A collapsed panel ignores it, see the stylesheet.
+   */
+  #syncMinLengths(panels: HTMLElement[]): void {
+    for (const panel of panels) {
+      const length = minLengthOf(panel) ?? '';
+      const minWidth = this.#isHorizontal ? length : '';
+      const minHeight = this.#isHorizontal ? '' : length;
+
+      if (panel.style.minWidth !== minWidth) panel.style.minWidth = minWidth;
+      if (panel.style.minHeight !== minHeight) panel.style.minHeight = minHeight;
+    }
+  }
+
+  /**
+   * The CSS pixels of the panels, before any scale transform.
+   */
+  #layoutPxOf(panels: HTMLElement[]): number {
+    let total = 0;
+
+    for (const panel of panels) {
+      total += this.#isHorizontal ? panel.offsetWidth : panel.offsetHeight;
+    }
+
+    return total;
+  }
+
+  /**
+   * The minimum size in %, from `@minSize` in % or in pixels, whichever is larger.
+   */
+  #minSizeOf(panel: HTMLElement, layoutPx: number): number {
+    const percent = minSizeOf(panel);
+    const length = minLengthOf(panel);
+
+    if (length === null || layoutPx <= 0) return percent;
+
+    const px = parseFloat(length);
+
+    if (!Number.isFinite(px)) return percent;
+
+    return Math.min(Math.max(percent, (px / layoutPx) * 100), 100);
   }
 
   #notify(panels: HTMLElement[]): void {
@@ -607,10 +674,11 @@ export class GroupState {
     basePrevSize: number,
     baseNextSize: number,
     requestedDelta: number,
-    members: Members
+    members: Members,
+    layoutPx: number
   ): void {
     const total = basePrevSize + baseNextSize;
-    const prevMin = minSizeOf(prev);
+    const prevMin = this.#minSizeOf(prev, layoutPx);
     const prevMax = maxSizeOf(prev);
     const prevCollapsible = isCollapsible(prev);
 
@@ -633,7 +701,7 @@ export class GroupState {
      * so its constraints bound the target too.
      */
     const nextMin = total - maxSizeOf(next);
-    const nextMax = total - minSizeOf(next);
+    const nextMax = total - this.#minSizeOf(next, layoutPx);
 
     if (nextMin > nextMax) return;
 
@@ -663,7 +731,7 @@ export class GroupState {
     this.#sizes.set(prev, target);
     this.#sizes.set(next, total - target);
 
-    this.#apply([prev, next], members);
+    this.#apply([prev, next], members, layoutPx);
     this.#notify(members.panels);
   }
 
@@ -690,6 +758,7 @@ export class GroupState {
       startNextSize: this.#sizes.get(next) ?? 0,
       startCoordinate: this.#isHorizontal ? event.clientX : event.clientY,
       totalPx: measured.reduce((sum, value) => sum + value, 0),
+      layoutPx: this.#layoutPxOf(members.panels),
       members,
       move,
       end,
@@ -729,7 +798,8 @@ export class GroupState {
       drag.startPrevSize,
       drag.startNextSize,
       deltaPercent,
-      drag.members
+      drag.members,
+      drag.layoutPx
     );
   }
 
@@ -771,6 +841,7 @@ export class GroupState {
     }
 
     const step = event.shiftKey ? KEYBOARD_STEP_COARSE : KEYBOARD_STEP;
+    const layoutPx = this.#layoutPxOf(members.panels);
     const isHorizontal = this.#isHorizontal;
 
     let toDelta: ((prevSize: number) => number) | null = null;
@@ -793,7 +864,7 @@ export class GroupState {
 
         break;
       case 'Home':
-        toDelta = (prevSize) => minSizeOf(prev) - prevSize;
+        toDelta = (prevSize) => this.#minSizeOf(prev, layoutPx) - prevSize;
 
         break;
       case 'End':
@@ -810,7 +881,15 @@ export class GroupState {
 
     const prevSize = this.#sizes.get(prev) ?? 0;
 
-    this.#applyDelta(prev, next, prevSize, this.#sizes.get(next) ?? 0, toDelta(prevSize), members);
+    this.#applyDelta(
+      prev,
+      next,
+      prevSize,
+      this.#sizes.get(next) ?? 0,
+      toDelta(prevSize),
+      members,
+      layoutPx
+    );
   }
 
   /**
@@ -873,9 +952,12 @@ export class GroupState {
       this.#sizes.set(panel, 0);
       this.#sizes.set(neighbor, neighborSize + size);
     } else {
+      const layoutPx = this.#layoutPxOf(members.panels);
       const preferred =
-        this.#previousSizes.get(panel) ?? requestedSizeOf(panel) ?? Math.max(minSizeOf(panel), 10);
-      const available = neighborSize - minSizeOf(neighbor);
+        this.#previousSizes.get(panel) ??
+        requestedSizeOf(panel) ??
+        Math.max(this.#minSizeOf(panel, layoutPx), 10);
+      const available = neighborSize - this.#minSizeOf(neighbor, layoutPx);
       const restored = Math.min(preferred, available);
 
       if (restored <= 0) return false;

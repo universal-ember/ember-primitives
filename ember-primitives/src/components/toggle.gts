@@ -4,8 +4,6 @@ import { on } from "@ember/modifier";
 
 import { cell } from "ember-resources";
 
-import { toggleWithFallback } from "./-private/utils.ts";
-
 import type { TOC } from "@ember/component/template-only";
 
 export interface Signature<Value = any> {
@@ -59,10 +57,19 @@ function isPressed(
   value?: unknown,
   isPressed?: (value?: unknown) => boolean,
 ): boolean {
-  if (!value) return Boolean(pressed);
+  if (value === undefined) return Boolean(pressed);
   if (!isPressed) return Boolean(pressed);
 
   return isPressed(value);
+}
+
+function toggle(
+  pressed: ReturnType<typeof cell<boolean>>,
+  onChange: Signature["Args"]["onChange"],
+  value: unknown,
+) {
+  pressed.toggle();
+  onChange?.(value, pressed.current);
 }
 
 export const Toggle: TOC<Signature> = <template>
@@ -70,7 +77,7 @@ export const Toggle: TOC<Signature> = <template>
     <button
       type="button"
       aria-pressed="{{pressed.current}}"
-      {{on "click" (fn toggleWithFallback pressed.toggle @onChange @value)}}
+      {{on "click" (fn toggle pressed @onChange @value)}}
       ...attributes
     >
       {{yield pressed.current}}

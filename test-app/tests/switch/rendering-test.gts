@@ -62,6 +62,30 @@ module('Switch', function (hooks) {
     assert.ok(calls[0]?.[1] instanceof Event, 'second arg is an Event');
   });
 
+  test('@onChange without @checked still updates the state', async function (assert) {
+    const handleChange = (checked: boolean) => assert.step(`onChange:${checked}`);
+    const capture = (x: boolean) => assert.step(`isChecked:${x}`);
+
+    await render(
+      <template>
+        <Switch @onChange={{handleChange}} as |s|>
+          {{capture s.isChecked}}
+          <s.Control />
+        </Switch>
+      </template>
+    );
+
+    assert.verifySteps(['isChecked:false']);
+
+    await click('[role=switch]');
+    assert.verifySteps(['onChange:true', 'isChecked:true']);
+    assert.dom('[role=switch]').isChecked().hasAttribute('data-state', 'on');
+
+    await click('[role=switch]');
+    assert.verifySteps(['onChange:false', 'isChecked:false']);
+    assert.dom('[role=switch]').isNotChecked().hasAttribute('data-state', 'off');
+  });
+
   test('the native checked state is the only state', async function (assert) {
     await render(
       <template>

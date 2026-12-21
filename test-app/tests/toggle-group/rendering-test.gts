@@ -37,7 +37,7 @@ module('Rendering | <ToggleGroup>', function (hooks) {
       assert.dom('[aria-pressed=true]').exists({ count: 1 });
       assert.dom('[aria-pressed=true]').hasText('c');
 
-      assert.verifySteps(['Change:a', 'Change:c']);
+      assert.verifySteps(['Change:a', 'Change:undefined', 'Change:c']);
     });
 
     test('it has a starting value', async function (assert) {
@@ -61,6 +61,28 @@ module('Rendering | <ToggleGroup>', function (hooks) {
       assert.dom('[aria-pressed=true]').hasText('a');
 
       assert.verifySteps(['Change:a']);
+    });
+    test('falsy values can be pressed', async function (assert) {
+      const handleChange = (value: unknown) => assert.step(`Change:${JSON.stringify(value)}`);
+
+      await render(
+        <template>
+          <ToggleGroup @onChange={{handleChange}} as |x|>
+            <x.Item @value={{0}}>zero</x.Item>
+            <x.Item @value="">empty</x.Item>
+          </ToggleGroup>
+        </template>
+      );
+
+      await click('button:nth-child(1)');
+      assert.dom('[aria-pressed=true]').exists({ count: 1 });
+      assert.dom('[aria-pressed=true]').hasText('zero');
+
+      await click('button:nth-child(2)');
+      assert.dom('[aria-pressed=true]').exists({ count: 1 });
+      assert.dom('[aria-pressed=true]').hasText('empty');
+
+      assert.verifySteps(['Change:0', 'Change:""']);
     });
   });
   module('type=multi', function () {

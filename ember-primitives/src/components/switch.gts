@@ -85,7 +85,7 @@ interface ControlSignature {
   Element: HTMLInputElement;
   Args: {
     id: string;
-    checked?: ReturnType<typeof cell<boolean>>;
+    checked: ReturnType<typeof cell<boolean>>;
     onChange?: (checked: boolean, event: Event) => void;
   };
 }
@@ -94,9 +94,7 @@ class Checkbox extends Component<ControlSignature> {
   handleClick = (event: Event) => {
     const newChecked = (event.target as HTMLInputElement).checked;
 
-    if (this.args.checked) {
-      this.args.checked.current = newChecked;
-    }
+    this.args.checked.current = newChecked;
 
     this.args.onChange?.(newChecked, event);
   };

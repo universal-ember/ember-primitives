@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { cached, tracked } from "@glimmer/tracking";
+import { cached } from "@glimmer/tracking";
 import { assert } from "@ember/debug";
 
 import { isElement } from "./narrowing.ts";
@@ -208,9 +208,6 @@ export class Consume<Key extends object | string> extends Component<{
     ];
   };
 }> {
-  // SAFETY: We do a runtime assert in the getter below.
-  @tracked getData!: () => DataForKey<Key>;
-
   element: Text;
 
   constructor(owner: Owner, args: { key: Key }) {

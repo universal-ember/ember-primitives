@@ -17,10 +17,13 @@ export interface PanelSignature {
   Element: HTMLDivElement;
   Args: {
     /**
-     * The smallest size (in % of the group) this panel may be resized to.
+     * The smallest size this panel may be resized to.
+     * A number is a percent of the group. A string such as `"240px"` is a size in pixels,
+     * which the panel keeps also when the window gets smaller.
+     *
      * Defaults to 0.
      */
-    minSize?: number;
+    minSize?: number | `${number}px`;
     /**
      * The largest size (in % of the group) this panel may be resized to.
      * Defaults to 100.
@@ -72,6 +75,14 @@ function nextPanelId(): string {
   return `ember-primitives__resizable__panel--${panelId++}`;
 }
 
+function percentOf(size: number | string | undefined): number | undefined {
+  return typeof size === "number" ? size : undefined;
+}
+
+function pixelsOf(size: number | string | undefined): string | undefined {
+  return typeof size === "string" ? size : undefined;
+}
+
 /**
  * The last `@collapsed` value of each panel.
  * A render with the same value does not undo an Enter or a drag.
@@ -101,7 +112,8 @@ export const Panel: TOC<PanelSignature> = <template>
   <Consume @key={{GroupState}} as |ctx|>
     <div
       class="ember-primitives__resizable__panel"
-      data-min-size={{@minSize}}
+      data-min-size={{percentOf @minSize}}
+      data-min-length={{pixelsOf @minSize}}
       data-max-size={{@maxSize}}
       data-size={{@size}}
       data-collapsible={{if @collapsible "true"}}

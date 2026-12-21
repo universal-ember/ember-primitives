@@ -21,6 +21,12 @@
   min-height: 0;
 }
 
+/* a pixel @minSize is an inline min-width or min-height, which a collapsed panel must not keep */
+.ember-primitives__resizable__panel[data-collapsed] {
+  min-width: 0 !important;
+  min-height: 0 !important;
+}
+
 .ember-primitives__resizable__handle {
   flex: 0 0 auto;
   position: relative;

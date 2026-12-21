@@ -424,6 +424,55 @@ const toggle = () =>
 
 </div>
 
+## Minimum size in pixels
+
+`@minSize` also takes pixels, such as `@minSize="160px"`. The panel keeps that size when the window gets smaller, and the other panels give up the space.
+
+<div class="featured-demo auto-height">
+
+```gjs live preview no-shadow
+import { Resizable, Panel, Handle } from 'ember-primitives/components/resizable';
+
+<template>
+  <div class="rz-min-px">
+    <Resizable>
+      <Panel @minSize="160px" @size={{30}}>
+        <div class="rz-pane">at least 160px</div>
+      </Panel>
+      <Handle aria-label="Resize the first panel" />
+      <Panel><div class="rz-pane">content</div></Panel>
+    </Resizable>
+  </div>
+  <p><small>Drag the handle all the way left, or make the window narrow.</small></p>
+  <style>
+    /* styles for the demo, not required */
+    .rz-min-px {
+      height: 180px;
+      border: 1px solid gray;
+    }
+    .rz-min-px .rz-pane {
+      display: grid;
+      place-items: center;
+      height: 100%;
+      font-family: monospace;
+      text-align: center;
+    }
+    .rz-min-px .ember-primitives__resizable__handle {
+      background: gray;
+      opacity: 0.4;
+    }
+    .rz-min-px .ember-primitives__resizable__handle:hover,
+    .rz-min-px .ember-primitives__resizable__handle:focus-visible,
+    .rz-min-px .ember-primitives__resizable__handle[data-resizing] {
+      opacity: 1;
+      background: dodgerblue;
+    }
+  </style>
+</template>
+```
+
+</div>
+
 ## Collapsing
 
 A `@collapsible` panel can be closed entirely: press <kbd>Enter</kbd> on its handle to collapse or restore it, or drag well past its `@minSize` to snap it closed (within `@minSize` it holds at the minimum). While collapsed, the panel has a `data-collapsed` attribute you can style.

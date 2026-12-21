@@ -188,14 +188,28 @@ class ThumbComponent extends Component<{
     return Number.isFinite(parsed) ? parsed : this.value;
   }
 
+  /**
+   * When the owner does not set `@value` after `onValueChange`, the template does
+   * not write `value` again, so the native input would keep the dragged position
+   * and report it to assistive technology.
+   */
+  private syncInput(event: Event) {
+    const el = event.currentTarget as { value?: string } | null;
+    const shown = String(this.value);
+
+    if (el && el.value !== shown) el.value = shown;
+  }
+
   private onInput = (event: Event) => {
     this.args.store.handleThumbActivate(this.index);
     this.args.store.handleThumbInput(this.index, this.readValue(event));
+    this.syncInput(event);
   };
 
   private onChange = (event: Event) => {
     this.args.store.handleThumbActivate(this.index);
     this.args.store.handleThumbChange(this.index, this.readValue(event));
+    this.syncInput(event);
   };
 
   private onPointerUp = () => {

@@ -242,6 +242,49 @@ module('<Slider />', function (hooks) {
     assert.deepEqual(state.value, [80, 80], 'lower thumb is constrained by the upper thumb');
   });
 
+  module('the native input matches the shown value', function () {
+    test('when a thumb is held back by the other thumb', async function (assert) {
+      class State {
+        @tracked value = [20, 60];
+      }
+
+      const state = new State();
+
+      const handleChange = (value: number | number[]) => {
+        assert.step(`change:${String(value)}`);
+        state.value = value as number[];
+      };
+
+      await render(
+        <template><Slider @value={{state.value}} @onValueChange={{handleChange}} /></template>
+      );
+
+      const [first] = document.querySelectorAll<HTMLInputElement>(thumbInput);
+
+      await fillIn(first as HTMLInputElement, '70');
+      await fillIn(first as HTMLInputElement, '85');
+
+      assert.verifySteps(['change:60,60', 'change:60,60', 'change:60,60', 'change:60,60']);
+      assert.dom(first).hasValue('60');
+      assert.dom(thumb).hasAttribute('style', 'left: 60%');
+    });
+
+    test('when onValueChange does not update @value', async function (assert) {
+      const handleChange = (value: number | number[]) => {
+        assert.step(`change:${String(value)}`);
+      };
+
+      await render(<template><Slider @value={{50}} @onValueChange={{handleChange}} /></template>);
+
+      await fillIn(thumbInput, '70');
+
+      /** fillIn fires `input` and then `change`; `change` reads the restored value. */
+      assert.verifySteps(['change:70', 'change:50']);
+      assert.dom(thumbInput).hasValue('50');
+      assert.dom(thumb).hasAttribute('style', 'left: 50%');
+    });
+  });
+
   test('supports discrete tick values via an array @step', async function (assert) {
     const ticks = [0, 10, 20, 30, 40, 50];
 

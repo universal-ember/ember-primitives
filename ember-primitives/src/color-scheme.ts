@@ -15,6 +15,17 @@ async function runCallbacks(theme: string) {
 }
 
 /**
+ * Shows a color scheme that did not come from the user,
+ * so it must not be saved as their preference.
+ */
+function show(value: string) {
+  _colorScheme.current = value;
+  setColorScheme(value);
+
+  void waitForPromise(runCallbacks(value));
+}
+
+/**
  * Object for managing the color scheme
  */
 export const colorScheme = {
@@ -82,6 +93,9 @@ export function sync() {
    */
   callbacks = new Set();
 
+  listenToSystem();
+  window.addEventListener('storage', onStorage);
+
   /**
    * If local prefs are set, then we don't care what prefers-color-scheme is
    */
@@ -109,13 +123,19 @@ const queries = {
   none: window.matchMedia('(prefers-color-scheme: no-preference)'),
 };
 
-queries.dark.addEventListener('change', (e) => {
+let systemQuery: MediaQueryList | undefined;
+
+function listenToSystem() {
+  systemQuery?.removeEventListener('change', onSystemChange);
+  systemQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  systemQuery.addEventListener('change', onSystemChange);
+}
+
+function onSystemChange(e: MediaQueryListEvent) {
   if (localPreference.isSet()) return;
 
-  const mode = e.matches ? 'dark' : 'light';
-
-  colorScheme.update(mode);
-});
+  show(e.matches ? 'dark' : 'light');
+}
 
 /**
  * Helper methods to determining what the user's preferred color scheme is
@@ -185,34 +205,24 @@ function styleOf(element?: HTMLElement) {
   return document.documentElement.style;
 }
 
-sync();
-
-window.addEventListener('storage', (e: StorageEvent) => {
+function onStorage(e: StorageEvent) {
   try {
     if (e.key !== LOCAL_PREF_KEY) return;
 
-    // If the key was removed in another tab, fall back to system preference
+    /**
+     * The key was removed in another tab, so fall back to the system preference.
+     * Saving that fallback here would write the key back for every tab.
+     */
     if (e.newValue === null) {
-      if (prefers.dark()) {
-        colorScheme.update('dark');
-
-        return;
-      } else if (prefers.light()) {
-        colorScheme.update('light');
-
-        return;
-      }
-
-      // default to light
-      colorScheme.update('light');
+      show(prefers.dark() ? 'dark' : 'light');
 
       return;
     }
 
-    const newScheme = e.newValue;
-
-    colorScheme.update(newScheme);
+    show(e.newValue);
   } catch {
-    // swallow errors from storage event handling
+    /** swallow errors from storage event handling */
   }
-});
+}
+
+sync();

@@ -337,4 +337,26 @@ module('<Link />', function (hooks) {
     assert.dom('#parent').hasAria('current', 'true');
     assert.dom('#other').doesNotHaveAria('current');
   });
+
+  test('relative hrefs render as same-origin links', async function (assert) {
+    setupRouting(this.owner, function () {
+      this.route('foo');
+    });
+
+    this.owner.register(
+      'template:application',
+      <template>
+        <Link @href="foo" id="bare">Bare</Link>
+        <Link @href="./foo" id="dot">Dot</Link>
+        <Link @href="../foo" id="parent">Parent</Link>
+        <Link @href="?q=1" id="query">Query</Link>
+      </template>
+    );
+
+    await visit('/');
+
+    assert.dom('a').exists({ count: 4 });
+    assert.dom('a[target]').doesNotExist();
+    assert.dom('a[rel]').doesNotExist();
+  });
 });

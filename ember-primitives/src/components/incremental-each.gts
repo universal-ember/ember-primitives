@@ -265,11 +265,13 @@ export class IncrementalEach<T = unknown> extends Component<Signature<T>> {
     return requested;
   }
 
-  // `#items` is read before `#count` so the count-reset inside `#items`
-  // (on `@items` swap) lands before this read of count this render —
-  // otherwise tracked-value backtracking asserts.
+  /**
+   * `bucketed` reads `#items` before `i` reads `#count`, so the count-reset
+   * inside `#items` (on `@items` swap) lands before this read of count this
+   * render. Otherwise tracked-value backtracking asserts.
+   */
   tick = () => {
-    if (this.#items.length > this.#count.current) {
+    if (this.bucketed.length - 1 > this.i) {
       ric(() => this.#count.current++, { timeout: 10 });
     }
   };

@@ -72,6 +72,8 @@ export interface Signature {
       shiftOptions?: ShiftOptions;
       /**
        * Options to pass to the [hide middleware](https://floating-ui.com/docs/hide)
+       *
+       * `strategy` is ignored: both the `'referenceHidden'` and the `'escaped'` strategies always run.
        */
       hideOptions?: HideOptions;
       /**
@@ -99,6 +101,7 @@ const floatingUiAnchorTo = /* @__PURE__ */ eModifier<Signature>(
       placement = 'bottom',
       flipOptions,
       shiftOptions,
+      hideOptions,
       middleware = [],
       setData,
     }
@@ -131,6 +134,8 @@ const floatingUiAnchorTo = /* @__PURE__ */ eModifier<Signature>(
       left: '0',
     });
 
+    let isTornDown = false;
+
     const update = async () => {
       const { middlewareData, x, y } = await computePosition(referenceElement, floatingElement, {
         middleware: [
@@ -138,13 +143,18 @@ const floatingUiAnchorTo = /* @__PURE__ */ eModifier<Signature>(
           flipTo(flipOptions),
           shift(shiftOptions),
           ...middleware,
-          hide({ strategy: 'referenceHidden' }),
-          hide({ strategy: 'escaped' }),
+          hide({ ...hideOptions, strategy: 'referenceHidden' }),
+          hide({ ...hideOptions, strategy: 'escaped' }),
           exposeMetadata(),
         ],
         placement,
         strategy,
       });
+
+      /**
+       * computePosition can resolve after teardown, when the element and the owner of setData are gone.
+       */
+      if (isTornDown) return;
 
       const referenceHidden = middlewareData.hide?.referenceHidden;
 
@@ -169,7 +179,10 @@ const floatingUiAnchorTo = /* @__PURE__ */ eModifier<Signature>(
      * occurs before setup of the next
      * https://github.com/ember-modifier/ember-modifier/blob/main/ember-modifier/src/-private/function-based/modifier-manager.ts#L58
      */
-    return cleanup;
+    return () => {
+      isTornDown = true;
+      cleanup();
+    };
   }
 );
 

@@ -1,11 +1,13 @@
 /* global out */
-import { click, find, render, settled } from '@ember/test-helpers';
+import { click, fillIn, find, render, settled } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
 
 import { OTP } from 'ember-primitives';
 
 import { fillOTP } from 'ember-primitives/test-support';
+
+function noop() {}
 
 function getInputs() {
   const inputs = find('fieldset')?.querySelectorAll('input');
@@ -184,5 +186,42 @@ module('Rendering | <OTP>', function (hooks) {
     await settled();
 
     assert.verifySteps(['123456']);
+  });
+
+  test('@autoSubmit settles when the form fails validation', async function (assert) {
+    const step = ({ code }: { code: string }) => assert.step(code);
+
+    await render(
+      <template>
+        <OTP @autoSubmit={{true}} @onSubmit={{step}} as |x|>
+          <x.Input />
+          <input name="name" required />
+          <x.Submit />
+        </OTP>
+      </template>
+    );
+
+    await fillOTP('123456');
+
+    assert.verifySteps([], 'the invalid form was not submitted');
+
+    await fillIn('[name="name"]', 'x');
+    await click('button');
+
+    assert.verifySteps(['123456']);
+  });
+
+  test('<Submit> renders its block, with "Submit" as the default label', async function (assert) {
+    await render(
+      <template>
+        <OTP @onSubmit={{noop}} as |x|>
+          <x.Submit data-test-default />
+          <x.Submit data-test-custom>Verify</x.Submit>
+        </OTP>
+      </template>
+    );
+
+    assert.dom('[data-test-default]').hasText('Submit');
+    assert.dom('[data-test-custom]').hasText('Verify');
   });
 });

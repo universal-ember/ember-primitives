@@ -135,6 +135,7 @@ export class OTPInput extends Component<{
     //  )
     this.#frame = requestAnimationFrame(() => {
       waiter.endAsync(this.#token);
+      this.#token = undefined;
 
       if (isDestroyed(this) || isDestroying(this)) return;
       if (!this.args.onChange) return;

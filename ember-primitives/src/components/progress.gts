@@ -66,7 +66,10 @@ function progressState(value: number | undefined | null, maxValue: number): Prog
 }
 
 function getMax(userMax: number | undefined | null): number {
-  return isValidProgressNumber(userMax) ? userMax : DEFAULT_MAX;
+  /**
+   * A max of 0 would divide by zero when computing the percent.
+   */
+  return isValidProgressNumber(userMax) && userMax > 0 ? userMax : DEFAULT_MAX;
 }
 
 function getValue(userValue: number | undefined | null, maxValue: number): number {

@@ -94,11 +94,11 @@ class Checkbox extends Component<ControlSignature> {
   handleClick = (event: Event) => {
     const newChecked = (event.target as HTMLInputElement).checked;
 
-    if (this.args.onChange) {
-      this.args.onChange(newChecked, event);
-    } else {
-      this.args.checked?.toggle();
+    if (this.args.checked) {
+      this.args.checked.current = newChecked;
     }
+
+    this.args.onChange?.(newChecked, event);
   };
 
   <template>

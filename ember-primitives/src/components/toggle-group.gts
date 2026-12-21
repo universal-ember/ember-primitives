@@ -200,13 +200,7 @@ class SingleToggleGroup<Value = any> extends Component<SingleSignature<Value>> {
   @localCopy("args.value") activePressed?: Value;
 
   handleToggle = (value: Value) => {
-    if (this.activePressed === value) {
-      this.activePressed = undefined;
-
-      return;
-    }
-
-    this.activePressed = value;
+    this.activePressed = this.activePressed === value ? undefined : value;
 
     this.args.onChange?.(this.activePressed);
   };

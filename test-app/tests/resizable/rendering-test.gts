@@ -287,6 +287,77 @@ module('Rendering | <Resizable>', function (hooks) {
 
       assert.dom('[data-test-handle]').doesNotHaveAttribute('data-resizing');
     });
+
+    test('removing the handle mid-drag ends the drag', async function (assert) {
+      class State {
+        @tracked showHandle = true;
+      }
+
+      const state = new State();
+
+      await render(
+        <template>
+          {{! template-lint-disable no-inline-styles }}
+          <div style="width: 508px; height: 200px;">
+            <Resizable>
+              <Panel data-test-a>a</Panel>
+              {{#if state.showHandle}}
+                <Handle data-test-handle />
+              {{/if}}
+              <Panel data-test-b>b</Panel>
+            </Resizable>
+          </div>
+        </template>
+      );
+
+      await triggerEvent('[data-test-handle]', 'pointerdown', {
+        button: 0,
+        pointerId: 1,
+        clientX: 250,
+        clientY: 0,
+      });
+
+      state.showHandle = false;
+      await settled();
+
+      assert.strictEqual(document.body.style.cursor, '', 'body cursor is restored');
+      assert.strictEqual(document.body.style.userSelect, '', 'body user-select is restored');
+
+      state.showHandle = true;
+      await settled();
+
+      const before = widthOf('[data-test-a]');
+
+      await drag('[data-test-handle]', { from: 250, to: 300 });
+
+      assert.ok(widthOf('[data-test-a]') > before, 'a new drag resizes the panels');
+    });
+
+    test('lostpointercapture ends the drag', async function (assert) {
+      await render(
+        <template>
+          {{! template-lint-disable no-inline-styles }}
+          <div style="width: 508px; height: 200px;">
+            <Resizable>
+              <Panel data-test-a>a</Panel>
+              <Handle data-test-handle />
+              <Panel data-test-b>b</Panel>
+            </Resizable>
+          </div>
+        </template>
+      );
+
+      await triggerEvent('[data-test-handle]', 'pointerdown', {
+        button: 0,
+        pointerId: 1,
+        clientX: 250,
+        clientY: 0,
+      });
+      await triggerEvent('[data-test-handle]', 'lostpointercapture', { pointerId: 1 });
+
+      assert.dom('[data-test-handle]').doesNotHaveAttribute('data-resizing');
+      assert.strictEqual(document.body.style.cursor, '', 'body cursor is restored');
+    });
   });
 
   module('constraints', function () {
@@ -894,6 +965,46 @@ module('Rendering | <Resizable>', function (hooks) {
       const b = widthOf('[data-test-b]');
 
       assert.ok(closeTo(a, b), `a (${a}px) and b (${b}px) split the space again`);
+    });
+
+    test('a panel added while another group is removed is laid out', async function (assert) {
+      class State {
+        @tracked showFirstGroup = true;
+        @tracked showThird = false;
+      }
+
+      const state = new State();
+
+      await render(
+        <template>
+          {{! template-lint-disable no-inline-styles }}
+          <div style="width: 508px; height: 200px;">
+            {{#if state.showFirstGroup}}
+              <Resizable>
+                <Panel>a</Panel>
+                <Handle />
+                <Panel>b</Panel>
+              </Resizable>
+            {{/if}}
+            <Resizable>
+              <Panel data-test-a>a</Panel>
+              <Handle data-test-handle />
+              <Panel data-test-b>b</Panel>
+              {{#if state.showThird}}
+                <Handle data-test-handle-2 />
+                <Panel data-test-c>c</Panel>
+              {{/if}}
+            </Resizable>
+          </div>
+        </template>
+      );
+
+      state.showFirstGroup = false;
+      state.showThird = true;
+      await settled();
+
+      assert.dom('[data-test-handle]').hasAria('valuenow', '33');
+      assert.dom('[data-test-handle-2]').hasAria('valuenow', '33');
     });
   });
 

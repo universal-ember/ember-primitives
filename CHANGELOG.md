@@ -1,5 +1,17 @@
 # Changelog 
 
+## Release (2026-12-21)
+
+* ember-primitives 0.70.0 (minor)
+* @universal-ember/docs-support 0.10.4 (patch)
+
+#### :rocket: Enhancement
+* `ember-primitives`
+  * [#883](https://github.com/universal-ember/ember-primitives/pull/883) Resizable: @minSize in pixels ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+
+#### Committers: 1
+- [@NullVoxPopuli](https://github.com/NullVoxPopuli)
+
 ## Release (2026-12-18)
 
 * @universal-ember/docs-support 0.10.3 (patch)

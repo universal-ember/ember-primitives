@@ -121,4 +121,30 @@ module('Rendering | load', function (hooks) {
     // @ts-expect-error
     assert.strictEqual(getRootElement().innerHTML.trim(), 'hi', 'there are no elements');
   });
+  test('it renders the resolved component when there is no success block', async function (assert) {
+    const Hi = <template>hi</template>;
+    const Loader = load(async () => {
+      await Promise.resolve();
+
+      return Hi;
+    });
+
+    const step = (msg: string) => assert.step(msg);
+
+    await render(
+      <template>
+        <Loader>
+          <:loading>
+            {{step "loading"}}
+          </:loading>
+          <:error>
+            {{step "error"}}
+          </:error>
+        </Loader>
+      </template>
+    );
+
+    assert.verifySteps(['loading']);
+    assert.dom().hasText('hi');
+  });
 });

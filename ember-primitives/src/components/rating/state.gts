@@ -7,6 +7,8 @@ import { hash } from "@ember/helper";
 // @ts-expect-error
 import { localCopy } from "tracked-toolbox";
 
+import { decimalPlaces } from "./utils.ts";
+
 export class RatingState extends Component<{
   Args: {
     max: number | undefined;
@@ -53,15 +55,19 @@ export class RatingState extends Component<{
   @cached
   get stars() {
     const result = [];
+    /**
+     * Each value is computed from its index and rounded to the step's precision,
+     * because adding a step like 0.1 repeatedly gives values like 0.30000000000000004.
+     */
+    const factor = 10 ** decimalPlaces(this.step);
 
-    // 0 is "none selected"
-    let current = 0;
+    /** 0 is "none selected", so the first star is 1 step. */
+    for (let i = 1; ; i++) {
+      const current = Math.round(i * this.step * factor) / factor;
 
-    current += this.step;
+      if (current > this.max) break;
 
-    while (current <= this.max) {
       result.push(current);
-      current += this.step;
     }
 
     return result;
@@ -72,13 +78,9 @@ export class RatingState extends Component<{
       return;
     }
 
-    if (value === this._value) {
-      this._value = 0;
-    } else {
-      this._value = value;
-    }
+    this._value = value === this._value ? 0 : value;
 
-    this.args.onChange?.(value);
+    this.args.onChange?.(this._value);
   };
 
   setFromString = (value: unknown) => {
@@ -140,14 +142,14 @@ export class RatingState extends Component<{
       (hash
         stars=this.stars
         max=this.max
-        total=this.stars.length
+        total=this.max
         handleClick=this.handleClick
         handleChange=this.handleChange
         setRating=this.setRating
         value=this.value
         step=this.step
       )
-      (hash total=this.stars.length value=this.value)
+      (hash total=this.max value=this.value)
     }}
   </template>
 }

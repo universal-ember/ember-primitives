@@ -403,6 +403,36 @@ module('<Rating>', function (hooks) {
     });
   });
 
+  test('@onChange receives the new value when the current star is clicked again', async function (assert) {
+    const onChange = (value: number) => assert.step(`onChange ${value}`);
+
+    await render(<template><Rating @onChange={{onChange}} /></template>);
+
+    await rating.select(3);
+    await rating.select(3);
+
+    assert.strictEqual(rating.value, 0);
+    assert.verifySteps(['onChange 3', 'onChange 0']);
+  });
+
+  test('@step={{0.5}} label counts out of @max, not the number of stars', async function (assert) {
+    await render(
+      <template><Rating @step={{0.5}} @value={{2.5}} @interactive={{false}} /></template>
+    );
+
+    assert.dom(label).hasText('Rated 2.5 out of 5');
+    assert.dom('.ember-primitives__rating').hasAttribute('data-total', '5');
+  });
+
+  test('@step={{0.1}} star values have no floating point error', async function (assert) {
+    await render(<template><Rating @step={{0.1}} @max={{1}} /></template>);
+
+    const numbers = findAll(star).map((element) => element.getAttribute('data-number'));
+
+    assert.deepEqual(numbers, ['0.1', '0.2', '0.3', '0.4', '0.5', '0.6', '0.7', '0.8', '0.9', '1']);
+    assert.dom('[data-number="0.3"] label [visually-hidden]').hasText('0.3 star');
+  });
+
   test('@readonly={{true}} keeps the checked radio', async function (assert) {
     await render(<template><Rating @value={{2}} @readonly={{true}} /></template>);
 

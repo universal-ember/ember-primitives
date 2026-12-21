@@ -23,17 +23,14 @@ export class Zoetrope extends Component<Signature> {
 
   private setCSSVariables = modifier(
     (element: HTMLElement, _: unknown, { gap, offset }: { gap: number; offset: number }) => {
-      if (gap) element.style.setProperty("--zoetrope-gap", `${gap}px`);
-      if (offset) element.style.setProperty("--zoetrope-offset", `${offset}px`);
+      element.style.setProperty("--zoetrope-gap", `${gap}px`);
+      element.style.setProperty("--zoetrope-offset", `${offset}px`);
     },
   );
 
-  scrollerWaiter = testWaiter.beginAsync();
-  noScrollWaiter = () => {
-    testWaiter.endAsync(this.scrollerWaiter);
-  };
-
   private configureScroller = modifier((element: HTMLElement) => {
+    const scrollerWaiter = testWaiter.beginAsync();
+
     this.scrollerElement = element;
     this.currentlyScrolled = element.scrollLeft;
 
@@ -48,7 +45,7 @@ export class Zoetrope extends Component<Signature> {
     element.addEventListener("keydown", this.tabListener);
 
     requestAnimationFrame(() => {
-      testWaiter.endAsync(this.scrollerWaiter);
+      testWaiter.endAsync(scrollerWaiter);
     });
 
     return () => {
@@ -321,8 +318,6 @@ export class Zoetrope extends Component<Signature> {
         <div class="ember-primitives__zoetrope__scroller" {{this.configureScroller}}>
           {{yield to="content"}}
         </div>
-      {{else}}
-        {{(this.noScrollWaiter)}}
       {{/if}}
     </section>
   </template>

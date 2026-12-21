@@ -9,12 +9,18 @@
 
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { isDestroyed, isDestroying } from "@ember/destroyable";
+import { associateDestroyableChild, isDestroyed, isDestroying } from "@ember/destroyable";
 import { fn } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { next } from "@ember/runloop";
 
 import { getTabsterAttribute, MoverDirections } from "tabster";
+/**
+ * tracked-toolbox has no type declarations: https://github.com/tracked-tools/tracked-toolbox/issues/38
+ */
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore
+import { localCopy } from "tracked-toolbox";
 
 import { uniqueId } from "../utils.ts";
 import Portal from "./portal.gts";
@@ -169,6 +175,11 @@ const TabContent: TOC<{
     tabId: string;
     /**
      * @internal
+     * for managing state
+     */
+    value: string | undefined;
+    /**
+     * @internal
      */
     state: TabState;
   };
@@ -176,7 +187,7 @@ const TabContent: TOC<{
     default: [];
   };
 }> = <template>
-  {{#if (@state.isActive @tabId)}}
+  {{#if (@state.isActive @tabId @value)}}
     <div tabindex="0" ...attributes role="tabpanel" aria-labelledby={{@tabId}} id={{@id}}>
       {{yield}}
     </div>
@@ -267,7 +278,7 @@ class TabContainer extends Component<{
       > & {
         Link: WithBoundArgs<typeof TabLink, "state" | "value" | "id" | "panelId">;
       },
-      Content: WithBoundArgs<typeof TabContent, "state" | "id" | "tabId">,
+      Content: WithBoundArgs<typeof TabContent, "state" | "id" | "tabId" | "value">,
     ];
   };
 }> {
@@ -322,7 +333,7 @@ class TabContainer extends Component<{
         The @label renders in the tablist pass, so this branch ignores it.
       }}
       {{#if @label}}
-        <TabContent @state={{@state}} @id={{this.panelId}} @tabId={{this.tabId}}>
+        <TabContent @state={{@state}} @id={{this.panelId}} @tabId={{this.tabId}} @value={{@value}}>
           {{#if @content}}
             {{#if (isString @content)}}
               {{@content}}
@@ -349,7 +360,7 @@ class TabContainer extends Component<{
         }}
         {{yield
           (makeTab Nothing Nothing)
-          (component TabContent state=@state id=this.panelId tabId=this.tabId)
+          (component TabContent state=@state id=this.panelId tabId=this.tabId value=@value)
         }}
       {{/if}}
     {{else if @label}}
@@ -489,7 +500,12 @@ class TabState {
     onChange?: (selected: string, previous: string | null) => void;
   };
 
-  @tracked _active: string | null = null;
+  /**
+   * A click selects a tab locally, and a later change to @activeTab replaces that selection.
+   * So tabs that the router drives with @activeTab stay in sync after a click.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+  @localCopy("args.activeTab") declare _active?: string;
 
   @tracked _label: string | undefined;
 
@@ -564,7 +580,7 @@ class TabState {
       next(() => {
         if (!this.#token) return;
         stateWaiter.endAsync(this.#token);
-        if (this._active) return;
+        if (this._active !== undefined) return;
         if (isDestroyed(this) || isDestroying(this)) return;
 
         this._label = tabValue ?? tabId;
@@ -577,7 +593,7 @@ class TabState {
   };
 
   get active() {
-    return this._active ?? this.args.activeTab ?? UNSET;
+    return this._active ?? UNSET;
   }
 
   get activeLabel() {
@@ -589,15 +605,11 @@ class TabState {
      * NOTE: this does not mean that the a11y tree is updated later.
      *       it is correct on initial render
      */
-    if (this._label) {
-      return this._label;
+    if (this.active !== UNSET) {
+      return this.active;
     }
 
-    if (this.active === UNSET) {
-      return "Pending";
-    }
-
-    return this.active;
+    return this._label ?? "Pending";
   }
 
   handleChange = (tabId: string, tabValue: string | undefined) => {
@@ -607,7 +619,7 @@ class TabState {
     // No change, no need to be noisy
     if (next === previous) return;
 
-    this._active = this._label = next;
+    this._active = next;
 
     this.args.onChange?.(next, previous === UNSET ? null : previous);
   };
@@ -621,6 +633,7 @@ export class Tabs extends Component<Signature> {
     super(owner, args);
 
     this.state = new TabState(args);
+    associateDestroyableChild(this, this.state);
   }
 
   <template>

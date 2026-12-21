@@ -1,11 +1,13 @@
 /** eslint-disable @typescript-eslint/ban-ts-comment */
 import { assert as debugAssert } from '@ember/debug';
-import { find, render } from '@ember/test-helpers';
+import { run } from '@ember/runloop';
+import { find, render, settled } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
 
-import { PORTALS, PortalTargets } from 'ember-primitives';
-import { findNearestTarget } from 'ember-primitives/components/portal-targets';
+import { Portal, PORTALS, PortalTargets } from 'ember-primitives';
+import { findNearestTarget, PortalTarget } from 'ember-primitives/components/portal-targets';
+import { TrackedObject } from 'tracked-built-ins';
 
 module('Rendering | <PortalTargets>', function (hooks) {
   setupRenderingTest(hooks);
@@ -181,5 +183,67 @@ module('Rendering | findNearestTarget', function (hooks) {
     debugAssert(`[BUG]: origin`, origin);
     debugAssert(`[BUG]: nestedTarget`, nestedTarget);
     assert.strictEqual(findNearestTarget(origin, PORTALS.popover), nestedTarget);
+  });
+});
+
+module('Rendering | <PortalTarget>', function (hooks) {
+  setupRenderingTest(hooks);
+
+  test('unmounting one of two same-name targets keeps the other registered', async function (assert) {
+    const state = new TrackedObject({ showFirst: true, showPortal: false });
+
+    await render(
+      <template>
+        {{#if state.showFirst}}
+          <PortalTarget @name="shared" id="first" />
+        {{/if}}
+        <PortalTarget @name="shared" id="second" />
+
+        {{#if state.showPortal}}
+          <Portal @to="shared">content</Portal>
+        {{/if}}
+      </template>
+    );
+
+    state.showFirst = false;
+    await settled();
+
+    state.showPortal = true;
+    await settled();
+
+    assert.dom('#second').hasText('content');
+  });
+
+  test('a target that mounts and unmounts in the same tick does not capture later portals', async function (assert) {
+    const state = new TrackedObject({ showTarget: false, showPortal: false });
+
+    await render(
+      <template>
+        {{#if state.showTarget}}
+          <PortalTarget @name={{PORTALS.popover}} />
+        {{/if}}
+
+        <PortalTargets />
+
+        {{#if state.showPortal}}
+          <Portal @to={{PORTALS.popover}}>content</Portal>
+        {{/if}}
+      </template>
+    );
+
+    /**
+     * Each `run` renders synchronously, so the target is inserted and
+     * destroyed before any microtask runs.
+     */
+    // eslint-disable-next-line ember/no-runloop
+    run(() => (state.showTarget = true));
+    // eslint-disable-next-line ember/no-runloop
+    run(() => (state.showTarget = false));
+    await settled();
+
+    state.showPortal = true;
+    await settled();
+
+    assert.dom(`[data-portal-name="${PORTALS.popover}"]`).hasText('content');
   });
 });

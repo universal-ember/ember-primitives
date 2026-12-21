@@ -86,10 +86,18 @@ export function findNearestTarget(origin: Element, name: string): Element | unde
 const register = modifier((element: Element, [name]: [name: string]) => {
   assert(`@name is required when using <PortalTarget>`, name);
 
+  let isTornDown = false;
+
   void (async () => {
     // Bad TypeScript lint.
     // eslint-disable-next-line @typescript-eslint/await-thenable
     await 0;
+
+    /**
+     * The target can be removed before this microtask runs.
+     * Registering it then would keep a detached element in the cache.
+     */
+    if (isTornDown) return;
 
     let existing = cache.get(name);
 
@@ -102,7 +110,20 @@ const register = modifier((element: Element, [name]: [name: string]) => {
   })();
 
   return () => {
-    cache.delete(name);
+    isTornDown = true;
+
+    const existing = cache.get(name);
+
+    if (!existing) return;
+
+    existing.delete(element);
+
+    /**
+     * An empty set would stop `findNearestTarget` from falling back to `[data-portal-name]` lookups.
+     */
+    if (existing.size === 0) {
+      cache.delete(name);
+    }
   };
 });
 

@@ -21,7 +21,7 @@ function classNames(): string[] {
     }
   }
 
-  return [...allNames];
+  return Array.from(allNames);
 }
 
 let frame: number;
@@ -32,9 +32,12 @@ function queueUpdate() {
 
   cancelAnimationFrame(frame);
   frame = requestAnimationFrame(() => {
-    updateBodyClass();
-    waiter.endAsync(waiterToken);
-    waiterToken = undefined;
+    try {
+      updateBodyClass();
+    } finally {
+      waiter.endAsync(waiterToken);
+      waiterToken = undefined;
+    }
   });
 }
 
@@ -78,7 +81,10 @@ export default class BodyClass extends Helper<Signature> {
   localId = id++;
 
   compute([classes]: [string]): undefined {
-    const classNames = classes ? classes.split(/\s+/) : [];
+    /**
+     * `classList.add('')` throws, and `split` returns empty names for leading, trailing, or repeated whitespace.
+     */
+    const classNames = classes ? classes.split(/\s+/).filter(Boolean) : [];
 
     registrations.set(this.localId, classNames);
 

@@ -464,6 +464,11 @@ const WORTH_LOOKING_AT: WorthLookingAt[] = [
       text-wrap: pretty;
     }
 
+    /** Long identifiers have no break points and widen the whole features grid on phones. */
+    .home-copy code {
+      overflow-wrap: anywhere;
+    }
+
     .home-cards {
       display: grid;
       grid-template-columns: 1fr;

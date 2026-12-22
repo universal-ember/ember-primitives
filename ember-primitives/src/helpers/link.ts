@@ -57,7 +57,7 @@ export function isExternal(href: string) {
   if (href.startsWith('#')) return false;
   if (href.startsWith('/')) return false;
 
-  return location.origin !== new URL(href).origin;
+  return location.origin !== new URL(href, location.href).origin;
 }
 
 export function isActive(
@@ -66,11 +66,16 @@ export function isActive(
   includeQueryParams?: boolean | string[],
   activeOnSubPaths?: boolean
 ) {
+  /**
+   * Resolve like the browser does for the anchor, so relative hrefs become paths the router can recognize.
+   */
+  const url = new URL(href, location.href);
+
   if (!includeQueryParams) {
     /**
      * is Active doesn't understand `href`, so we have to convert to RouteInfo-esque
      */
-    const info = router.recognize(href);
+    const info = router.recognize(url.pathname + url.search);
 
     if (info) {
       const dynamicSegments = getParams(info);
@@ -83,7 +88,6 @@ export function isActive(
     return false;
   }
 
-  const url = new URL(href, location.origin);
   const hrefQueryParams = new URLSearchParams(url.searchParams);
   const hrefPath = url.pathname;
 

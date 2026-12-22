@@ -7,33 +7,6 @@ import { findOwner } from './utils.ts';
 
 import type { Newable } from './type-utils.ts';
 
-/*
-import type { Newable } from './type-utils.ts';
-import type { Registry } from '@ember/service';
-import type Service from '@ember/service';
-
-type Decorator = ReturnType<typeof emberService>;
-
-// export function service<Key extends keyof Registry>(
-//   context: object,
-//   serviceName: Key
-// ): Registry[Key] & Service;
-export function service<Class extends object>(
-  context: object,
-  serviceDefinition: Newable<Class>
-): Class;
-export function service<Class extends object>(serviceDefinition: Newable<Class>): Decorator;
-export function service<Key extends keyof Registry>(serviceName: Key): Decorator;
-export function service(prototype: object, name: string | symbol, descriptor: unknown): void;
-export function service<Value, Result>(
-  context: object,
-  fn: Parameters<typeof getPromiseState<Value, Result>>[0]
-): ReturnType<typeof getPromiseState<Value, Result>>;
-export function service<Value, Result>(
-  fn: Parameters<typeof getPromiseState<Value, Result>>[0]
-): Decorator;
-*/
-
 /**
  * Instantiates a class once per application instance.
  *

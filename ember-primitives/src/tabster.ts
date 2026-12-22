@@ -1,4 +1,4 @@
-import { registerDestructor } from '@ember/destroyable';
+import { isDestroyed, isDestroying, registerDestructor } from '@ember/destroyable';
 
 export async function setupTabster(
   /**
@@ -35,6 +35,13 @@ export async function setupTabster(
   setTabsterRoot ??= true;
 
   if (!tabster) {
+    return;
+  }
+
+  /**
+   * The context can be destroyed while tabster is loading.
+   */
+  if (isDestroying(context) || isDestroyed(context)) {
     return;
   }
 

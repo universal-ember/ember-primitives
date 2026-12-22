@@ -1,9 +1,10 @@
 import Component from "@glimmer/component";
+import { registerDestructor } from "@ember/destroyable";
 import { hash } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { guidFor } from "@ember/object/internals";
 
-import { modifier as eModifier } from "ember-modifier";
+import Modifier, { type ArgsFor, modifier as eModifier } from "ember-modifier";
 import { cell } from "ember-resources";
 import { getTabster, getTabsterAttribute, MoverDirections, setTabsterAttribute } from "tabster";
 
@@ -11,6 +12,7 @@ import { Link, type Signature as LinkSignature } from "./link.gts";
 import { Popover, type Signature as PopoverSignature } from "./popover.gts";
 
 import type { TOC } from "@ember/component/template-only";
+import type Owner from "@ember/owner";
 import type { WithBoundArgs } from "@glint/template";
 
 type Cell<V> = ReturnType<typeof cell<V>>;
@@ -345,13 +347,59 @@ export interface TriggerModifierSignature {
   Element: PrivateTriggerModifierSignature["Element"];
 }
 
-const trigger = eModifier<PrivateTriggerModifierSignature>(
-  (
-    element,
-    _: [],
-    { triggerElement, isOpen, contentId, setReference, stopPropagation, preventDefault },
-  ) => {
-    element.setAttribute("aria-haspopup", "menu");
+/**
+ * Opening and closing only updates the open state attributes.
+ * The click listener, the id, and the floating-ui reference are set up once per element,
+ * because `setReference` rebuilds the floating modifier and restarts its `autoUpdate`.
+ */
+class TriggerModifier extends Modifier<PrivateTriggerModifierSignature> {
+  #element?: HTMLElement;
+  #named?: PrivateTriggerModifierSignature["Args"]["Named"];
+
+  #onClick = (event: MouseEvent) => {
+    if (!this.#named) return;
+
+    const { stopPropagation, preventDefault, isOpen } = this.#named;
+
+    if (stopPropagation) {
+      event.stopPropagation();
+    }
+
+    if (preventDefault) {
+      event.preventDefault();
+    }
+
+    isOpen.toggle();
+  };
+
+  constructor(owner: Owner, args: ArgsFor<PrivateTriggerModifierSignature>) {
+    super(owner, args);
+
+    registerDestructor(this, () => {
+      this.#element?.removeEventListener("click", this.#onClick);
+    });
+  }
+
+  modify(element: HTMLElement, _: [], named: PrivateTriggerModifierSignature["Args"]["Named"]) {
+    this.#named = named;
+
+    const { triggerElement, isOpen, contentId, setReference } = named;
+
+    if (this.#element !== element) {
+      this.#element?.removeEventListener("click", this.#onClick);
+      this.#element = element;
+
+      element.setAttribute("aria-haspopup", "menu");
+      setTabsterAttribute(element, TABSTER_CONFIG_TRIGGER);
+      element.addEventListener("click", this.#onClick);
+
+      if (!element.id) {
+        element.id = `${contentId}__trigger`;
+      }
+
+      triggerElement.current = element;
+      setReference(element);
+    }
 
     if (isOpen.current) {
       element.setAttribute("aria-controls", contentId);
@@ -360,36 +408,10 @@ const trigger = eModifier<PrivateTriggerModifierSignature>(
       element.removeAttribute("aria-controls");
       element.setAttribute("aria-expanded", "false");
     }
+  }
+}
 
-    setTabsterAttribute(element, TABSTER_CONFIG_TRIGGER);
-
-    const onTriggerClick = (event: MouseEvent) => {
-      if (stopPropagation) {
-        event.stopPropagation();
-      }
-
-      if (preventDefault) {
-        event.preventDefault();
-      }
-
-      isOpen.toggle();
-    };
-
-    element.addEventListener("click", onTriggerClick);
-
-    if (!element.id) {
-      element.id = `${contentId}__trigger`;
-    }
-
-    triggerElement.current = element;
-
-    setReference(element);
-
-    return () => {
-      element.removeEventListener("click", onTriggerClick);
-    };
-  },
-);
+const trigger = TriggerModifier;
 
 interface PrivateTriggerSignature {
   Element: HTMLButtonElement;

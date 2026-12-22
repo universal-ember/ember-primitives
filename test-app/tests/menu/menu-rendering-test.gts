@@ -889,4 +889,65 @@ module('Rendering | menu', function (hooks) {
 
     assert.dom('.content').hasAria('labelledby', 'mine');
   });
+
+  test('opening and closing only updates the open state on the trigger', async function (assert) {
+    await render(
+      <template>
+        <PortalTargets />
+
+        <Menu as |m|>
+          <button type="button" class="trigger" {{m.trigger}}>Trigger</button>
+
+          <m.Content class="content" as |c|>
+            <c.Item>Item</c.Item>
+          </m.Content>
+        </Menu>
+      </template>
+    );
+
+    const triggerEl = find('.trigger');
+
+    debugAssert('There must be a trigger', triggerEl);
+
+    /**
+     * The click listener, the id, the tabster attribute and the floating-ui
+     * reference are set up once per element; a toggle writes only the open state.
+     */
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        assert.step(
+          `${record.attributeName}=${triggerEl.getAttribute(record.attributeName ?? '')}`
+        );
+      }
+    });
+
+    observer.observe(triggerEl, {
+      attributeFilter: ['id', 'aria-haspopup', 'aria-controls', 'aria-expanded', 'data-tabster'],
+    });
+
+    for (let i = 0; i < 2; i++) {
+      await click('.trigger');
+      assert.dom('.content').exists();
+      assert.dom('.trigger').hasAria('expanded', 'true');
+
+      await click('.trigger');
+      assert.dom('.content').doesNotExist();
+      assert.dom('.trigger').hasAria('expanded', 'false');
+    }
+
+    observer.disconnect();
+
+    const contentId = triggerEl.id.replace(/__trigger$/, '');
+
+    assert.verifySteps([
+      `aria-controls=${contentId}`,
+      'aria-expanded=true',
+      'aria-controls=null',
+      'aria-expanded=false',
+      `aria-controls=${contentId}`,
+      'aria-expanded=true',
+      'aria-controls=null',
+      'aria-expanded=false',
+    ]);
+  });
 });

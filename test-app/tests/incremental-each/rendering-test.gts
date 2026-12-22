@@ -289,4 +289,39 @@ module('Rendering | IncrementalEach', function (hooks) {
 
     assert.verifySteps(['done:b-0'], 'fires again for the new collection');
   });
+
+  test('stops scheduling batches after the last batch renders', async function (assert) {
+    const items = Array.from({ length: 10 }, (_, i) => `item-${i}`);
+
+    class TracedIncrementalEach extends IncrementalEach<string> {
+      tick = (() => {
+        const tick = this.tick;
+
+        return () => {
+          tick();
+          assert.step(`tick:${this.i}`);
+        };
+      })();
+    }
+
+    await render(
+      <template>
+        <TracedIncrementalEach @items={{items}} @batchSize={{2}} as |item|>
+          <span class="row">{{item}}</span>
+        </TracedIncrementalEach>
+      </template>
+    );
+
+    /**
+     * The test waiter closes when the last batch lands, so `settled()` alone
+     * would not see extra idle callbacks scheduled after that point.
+     */
+    for (let n = 0; n < 20; n++) {
+      await new Promise((resolve) => requestIdleCallback(resolve, { timeout: 10 }));
+      await settled();
+    }
+
+    assert.strictEqual(findAll('.row').length, 10);
+    assert.verifySteps(['tick:0', 'tick:1', 'tick:2', 'tick:3', 'tick:4'], 'one tick per batch');
+  });
 });

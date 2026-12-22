@@ -68,6 +68,19 @@ module('bodyClass | CSS class bleeding between tests', function (hooks) {
     assert.dom(document.body).hasClass('bax');
   });
 
+  test('extra whitespace in the class list is ignored', async function (assert) {
+    const classes = cell(' foo  bar ');
+
+    await render(<template>{{bodyClass classes.current}}</template>);
+    assert.dom(document.body).hasClass('foo');
+    assert.dom(document.body).hasClass('bar');
+
+    classes.current = ' bar ';
+    await settled();
+    assert.dom(document.body).hasNoClass('foo');
+    assert.dom(document.body).hasClass('bar');
+  });
+
   test('two helpers try to add the same class', async function (assert) {
     const show = cell(true);
 

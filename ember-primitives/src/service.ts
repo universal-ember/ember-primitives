@@ -6,6 +6,7 @@ import { createStore } from './store.ts';
 import { findOwner } from './utils.ts';
 
 import type { Newable } from './type-utils.ts';
+import type Owner from '@ember/owner';
 
 /**
  * Instantiates a class once per application instance.
@@ -26,7 +27,12 @@ export function createService<Instance extends object>(
   return createStore(owner, theClass);
 }
 
-const promiseCache = new WeakMap<() => any, unknown>();
+/**
+ * owner => { loader => promise function }
+ *
+ * Keyed by owner so that each application instance (and each test) gets its own service.
+ */
+const promiseCache = new WeakMap<Owner, WeakMap<() => any, () => Promise<unknown>>>();
 
 /**
  * Lazily instantiate a service.
@@ -58,17 +64,31 @@ export function createAsyncService<Instance extends object>(
   context: object,
   theClass: () => Promise<Newable<Instance> | (() => Instance)>
 ): ReturnType<typeof getPromiseState<unknown, Instance>> {
-  let existing = promiseCache.get(theClass);
+  const owner = findOwner(context);
+
+  assert(
+    `Could not find owner / application instance. Cannot create a instance tied to the application lifetime without the application`,
+    owner
+  );
+
+  let cache = promiseCache.get(owner);
+
+  if (!cache) {
+    cache = new WeakMap();
+    promiseCache.set(owner, cache);
+  }
+
+  let existing = cache.get(theClass);
 
   if (!existing) {
     existing = async () => {
       const result = await theClass();
 
       // Pay no attention to the lies, I don't know what the right type is here
-      return createStore(context, result as Newable<Instance>);
+      return createStore(owner, result as Newable<Instance>);
     };
 
-    promiseCache.set(theClass, existing);
+    cache.set(theClass, existing);
   }
 
   // Pay no attention to the TS inference crime here

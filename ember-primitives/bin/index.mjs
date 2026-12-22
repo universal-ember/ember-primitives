@@ -210,13 +210,13 @@ async function findFile(filepathInput) {
     fail(`Too many candidate files found: ${candidates}. Please specify one only`);
   }
 
-  if (candidates === 0) {
+  if (candidates.length === 0) {
     let potentials = availableFiles
       .map((x) => x.replace(repoPrefix, ""))
       .filter((x) => x.includes(filepathInput));
 
     fail(
-      `Not file matches found for ${filepathInput}. Did you mean one of ${potentials ?? availableFiles}`,
+      `No file matches found for ${filepathInput}. Did you mean one of ${potentials.length > 0 ? potentials : availableFiles}`,
     );
   }
 

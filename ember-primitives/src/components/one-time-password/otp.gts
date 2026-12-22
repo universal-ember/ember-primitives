@@ -1,15 +1,12 @@
 import { assert } from "@ember/debug";
 import { fn, hash } from "@ember/helper";
 import { on } from "@ember/modifier";
-import { buildWaiter } from "@ember/test-waiters";
 
 import { Reset, Submit } from "./buttons.gts";
 import { OTPInput } from "./input.gts";
 
 import type { TOC } from "@ember/component/template-only";
 import type { WithBoundArgs } from "@glint/template";
-
-const waiter = buildWaiter("ember-primitives:OTP:handleAutoSubmitAttempt");
 
 const handleFormSubmit = (submit: (data: { code: string }) => void, event: SubmitEvent) => {
   event.preventDefault();
@@ -52,15 +49,10 @@ function handleChange(
 
   assert("[BUG]: Cannot handle event when <OTP> Inputs are not rendered within their <form>", form);
 
-  const token = waiter.beginAsync();
-  const finished = () => {
-    waiter.endAsync(token);
-    form.removeEventListener("submit", finished);
-  };
-
-  form.addEventListener("submit", finished);
-
-  // NOTE: when calling .submit() the submit event handlers are not run
+  /**
+   * `requestSubmit()` validates and dispatches `submit` synchronously, so no test waiter is needed.
+   * `.submit()` would skip the `submit` handlers.
+   */
   form.requestSubmit();
 }
 

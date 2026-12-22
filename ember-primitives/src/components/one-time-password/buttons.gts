@@ -18,9 +18,9 @@ const reset = (event: Event) => {
 
 export const Submit: TOC<{
   Element: HTMLButtonElement;
-  Blocks: { default: [] };
+  Blocks: { default?: [] };
 }> = <template>
-  <button type="submit" ...attributes>Submit</button>
+  <button type="submit" ...attributes>{{#if (has-block)}}{{yield}}{{else}}Submit{{/if}}</button>
 </template>;
 
 export const Reset: TOC<{

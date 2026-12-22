@@ -367,4 +367,23 @@ module('Rendering | <OTPInput>', function (hooks) {
     assert.dom(inputs[4]).isFocused();
     assert.strictEqual(readValue(), '12345');
   });
+
+  test('@onChange is waited on for every change, not only the first', async function (assert) {
+    const handleChange = ({ code }: { code: string }) => assert.step(code);
+
+    await render(<template><OTPInput @onChange={{handleChange}} /></template>);
+
+    const [first, second] = getInputs();
+
+    debugAssert('first input exists', first);
+    debugAssert('second input exists', second);
+
+    await fillIn(first, '1');
+
+    assert.verifySteps(['1']);
+
+    await fillIn(second, '2');
+
+    assert.verifySteps(['12']);
+  });
 });

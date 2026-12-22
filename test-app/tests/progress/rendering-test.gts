@@ -176,6 +176,29 @@ module('<Progress />', function (hooks) {
     assert.dom('#percent').hasText('66.67');
   });
 
+  test('a max of 0 falls back to the default max', async function (assert) {
+    await render(
+      <template>
+        <Progress @value={{10}} @max={{0}} as |x|>
+          <div id="value">{{x.value}}</div>
+          <div id="percent">{{x.percent}}</div>
+          <x.Indicator />
+        </Progress>
+      </template>
+    );
+
+    const progressBar = '[role="progressbar"]';
+    const indicator = `${progressBar} > [data-state]`;
+
+    assert.dom(progressBar).hasAria('valuemax', '100');
+    assert.dom(progressBar).hasAria('valuenow', '10');
+    assert.dom(progressBar).hasAria('valuetext', '10%');
+    assert.dom(indicator).hasAttribute('data-max', '100');
+    assert.dom(indicator).hasAttribute('data-percent', '10');
+    assert.dom('#value').hasText('10');
+    assert.dom('#percent').hasText('10');
+  });
+
   for (const value of [
     undefined,
     null,

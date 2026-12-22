@@ -9,6 +9,7 @@ import {
   findAll,
   render,
   resetOnerror,
+  settled,
   setupOnerror,
   triggerEvent,
   triggerKeyEvent,
@@ -353,6 +354,37 @@ module('Rendering | command-palette', function (hooks) {
     // a bare `k` is just typing
     await triggerKeyEvent(document.body, 'keydown', 'K');
     assert.dom('dialog').hasAttribute('open');
+  });
+
+  test('@hotkey ignores a keydown that has no key', async function (assert) {
+    const onOpen = () => assert.step('open');
+    const onError = (event: ErrorEvent) => assert.step(`error: ${event.message}`);
+
+    window.addEventListener('error', onError);
+
+    try {
+      await render(
+        <template>
+          <CommandPalette @hotkey="mod+k" @onOpen={{onOpen}} as |p|>
+            <p.Input aria-label="Command" />
+            <p.List as |l|>
+              <l.Item>One</l.Item>
+            </p.List>
+          </CommandPalette>
+        </template>
+      );
+
+      /**
+       * Chrome dispatches a plain `Event` named `keydown`, with no `key`,
+       * when the user picks an autofill suggestion.
+       */
+      document.body.dispatchEvent(new Event('keydown', { bubbles: true }));
+      await settled();
+    } finally {
+      window.removeEventListener('error', onError);
+    }
+
+    assert.verifySteps([]);
   });
 
   test('@hotkey without @onOpen installs no listener', async function (assert) {

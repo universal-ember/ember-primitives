@@ -637,6 +637,10 @@ export class CommandPalette extends Component<Signature> {
     const { hotkey, onOpen } = this.args;
 
     if (!hotkey || !onOpen) return;
+    /**
+     * Chrome autofill dispatches a plain `Event` named `keydown`, which has no `key`.
+     */
+    if (typeof event.key !== "string") return;
     if (!matches(event, hotkey)) return;
 
     event.preventDefault();

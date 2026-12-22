@@ -1,5 +1,6 @@
+import { tracked } from '@glimmer/tracking';
 import { on } from '@ember/modifier';
-import { click, focus, render, triggerKeyEvent } from '@ember/test-helpers';
+import { click, focus, render, rerender, triggerKeyEvent } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
 
@@ -91,6 +92,71 @@ module('<Zoetrope />', function (hooks) {
       .dom('.ember-primitives__zoetrope__scroller')
       .hasStyle({ paddingLeft: '40px' })
       .hasStyle({ paddingRight: '40px' });
+  });
+
+  test('gap and offset of 0 are applied', async function (assert) {
+    await render(
+      <template>
+        <Zoetrope @gap={{0}} @offset={{0}}>
+          <:content>
+            <a href="#">Card</a>
+            <a href="#">Card</a>
+          </:content>
+        </Zoetrope>
+      </template>
+    );
+
+    assert
+      .dom('.ember-primitives__zoetrope__scroller')
+      .hasStyle({ gap: '0px' })
+      .hasStyle({ paddingLeft: '0px' });
+  });
+
+  test('gap and offset update when changed to 0', async function (assert) {
+    class State {
+      @tracked gap = 8;
+      @tracked offset = 40;
+    }
+
+    const state = new State();
+
+    await render(
+      <template>
+        <Zoetrope @gap={{state.gap}} @offset={{state.offset}}>
+          <:content>
+            <a href="#">Card</a>
+            <a href="#">Card</a>
+          </:content>
+        </Zoetrope>
+      </template>
+    );
+
+    assert
+      .dom('.ember-primitives__zoetrope__scroller')
+      .hasStyle({ gap: '8px' })
+      .hasStyle({ paddingLeft: '40px' });
+
+    state.gap = 0;
+    state.offset = 0;
+    await rerender();
+
+    assert
+      .dom('.ember-primitives__zoetrope__scroller')
+      .hasStyle({ gap: '0px' })
+      .hasStyle({ paddingLeft: '0px' });
+  });
+
+  test('renders without a content block', async function (assert) {
+    await render(
+      <template>
+        <Zoetrope>
+          <:header>Title</:header>
+        </Zoetrope>
+      </template>
+    );
+
+    assert.dom('.ember-primitives__zoetrope__header').hasText('Title');
+    assert.dom('.ember-primitives__zoetrope__scroller').doesNotExist();
   });
 
   test('header is visible if provided', async function (assert) {

@@ -1,8 +1,9 @@
-import { render } from '@ember/test-helpers';
+import { render, settled } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
 
 import { anchorTo } from 'ember-primitives/floating-ui';
+import { cell } from 'ember-resources';
 
 import {
   addDataAttributes,
@@ -10,6 +11,8 @@ import {
   resetTestingContainerDimensions,
   USE_ANCHOR_POSITIONING,
 } from './test-helpers';
+
+import type { Middleware } from '@floating-ui/dom';
 
 module('floating-ui | anchorTo', function (hooks) {
   setupRenderingTest(hooks);
@@ -156,6 +159,94 @@ module('floating-ui | anchorTo', function (hooks) {
         velcro1.getBoundingClientRect().left + offsetSkidding,
         velcro2.getBoundingClientRect().left
       );
+    });
+  });
+
+  /**
+   * CSS anchor positioning ignores @hideOptions and @setData.
+   */
+  module.if('@hideOptions', !USE_ANCHOR_POSITIONING, function () {
+    test('are passed to the hide middleware', async function (assert) {
+      /**
+       * The padding is larger than any viewport, so the reference is outside the boundary.
+       */
+      const hideOptions = { padding: 100_000 };
+
+      await render(
+        <template>
+          <div id="velcro-reference">Velcro reference</div>
+          <div id="velcro" {{anchorTo "#velcro-reference"}}>Velcro</div>
+          <div id="hidden-velcro" {{anchorTo "#velcro-reference" hideOptions=hideOptions}}>
+            Velcro
+          </div>
+        </template>
+      );
+
+      assert.dom('#velcro').hasStyle({ visibility: 'visible' });
+      assert.dom('#hidden-velcro').hasStyle({ visibility: 'hidden' });
+    });
+  });
+
+  module.if('teardown', !USE_ANCHOR_POSITIONING, function () {
+    test('a pending update does not apply after teardown', async function (assert) {
+      const show = cell(true);
+      const blocked = Promise.withResolvers<void>();
+      const gate = Promise.withResolvers<void>();
+      let blocking = false;
+
+      /**
+       * Once blocking, holds every position update until the gate opens.
+       */
+      const middleware: Middleware[] = [
+        {
+          name: 'gate',
+          fn: async () => {
+            if (blocking) {
+              blocked.resolve();
+              await gate.promise;
+            }
+
+            return {};
+          },
+        },
+      ];
+
+      function setData() {
+        if (blocking) assert.step('setData');
+
+        return {};
+      }
+
+      await render(
+        <template>
+          <div id="velcro-reference">Velcro reference</div>
+          {{#if show.current}}
+            <div id="velcro" {{anchorTo "#velcro-reference" middleware=middleware setData=setData}}>
+              Velcro
+            </div>
+          {{/if}}
+        </template>
+      );
+
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+
+      const velcro = findElement('#velcro');
+
+      blocking = true;
+      velcro.style.top = '-1px';
+      window.dispatchEvent(new Event('resize'));
+      await blocked.promise;
+
+      show.current = false;
+      await settled();
+
+      gate.resolve();
+      await new Promise(requestAnimationFrame);
+      await settled();
+
+      assert.verifySteps([], 'setData is not called after teardown');
+      assert.strictEqual(velcro.style.top, '-1px', 'styles are not written after teardown');
     });
   });
 });

@@ -3,7 +3,7 @@ import { find, render, resetOnerror, settled, setupOnerror } from '@ember/test-h
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
 
-import { onResize } from 'ember-primitives/on-resize';
+import { ignoreROError, onResize } from 'ember-primitives/on-resize';
 
 /**
  * Waits for a full frame boundary to pass.
@@ -281,6 +281,56 @@ module('{{onResize}}', function (hooks) {
           </div>
         </template>
       );
+    });
+  });
+
+  module('window.onerror', function (hooks) {
+    let original: typeof window.onerror;
+
+    hooks.beforeEach(function () {
+      original = window.onerror;
+    });
+
+    hooks.afterEach(function () {
+      window.onerror = original;
+    });
+
+    test('keeps the existing handler and its return value, without nesting', async function (assert) {
+      window.onerror = (message) => {
+        assert.step(`handler: ${typeof message === 'string' ? message : 'event'}`);
+
+        return true;
+      };
+
+      const noop = () => {};
+
+      await render(
+        <template>
+          <div {{onResize noop}}></div>
+        </template>
+      );
+
+      const installed = window.onerror;
+
+      assert.true(installed?.('boom'), 'the handler result is returned');
+      assert.true(
+        installed?.('ResizeObserver loop completed with undelivered notifications.'),
+        'the ResizeObserver error is ignored'
+      );
+      assert.verifySteps(['handler: boom']);
+
+      /**
+       * Every new owner (one per test, or one per app) creates a manager,
+       * which installs the wrapper again.
+       */
+      ignoreROError();
+      await render(
+        <template>
+          <div {{onResize noop}}></div>
+        </template>
+      );
+
+      assert.strictEqual(window.onerror, installed, 'the wrapper is not wrapped again');
     });
   });
 

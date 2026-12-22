@@ -103,6 +103,8 @@ const errorMessages = [
   'ResizeObserver loop completed with undelivered notifications.',
 ];
 
+const wrappers = new WeakSet<OnErrorEventHandlerNonNull>();
+
 /**
  * Ignores "ResizeObserver loop limit exceeded" error in Ember tests.
  *
@@ -118,15 +120,28 @@ export function ignoreROError() {
     return;
   }
 
+  /**
+   * Each owner creates a manager that calls this,
+   * so wrapping our own wrapper again would nest a new layer per owner.
+   */
+  if (wrappers.has(window.onerror)) {
+    return;
+  }
+
   const onError = window.onerror;
 
-  window.onerror = (...args) => {
+  const wrapper: OnErrorEventHandlerNonNull = (...args) => {
     const [message] = args;
 
     if (typeof message === 'string') {
       if (errorMessages.includes(message)) return true;
     }
 
-    onError(...args);
+    const result: unknown = onError(...args);
+
+    return result;
   };
+
+  wrappers.add(wrapper);
+  window.onerror = wrapper;
 }

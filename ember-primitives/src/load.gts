@@ -58,7 +58,7 @@ export function load<ExpectedSignature, Value>(
     {{#if (has-block "success")}}
       {{yield state.resolved to="success"}}
     {{else}}
-      <state.component />
+      <state.resolved />
     {{/if}}
   {{/if}}
 {{/let}}`,

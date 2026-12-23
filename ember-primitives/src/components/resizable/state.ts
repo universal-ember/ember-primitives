@@ -181,8 +181,10 @@ interface DragState {
    */
   layoutPx: number;
   members: Members;
+  handle: HTMLElement;
+  pointerId: number;
   move: (event: PointerEvent) => void;
-  end: (event: PointerEvent) => void;
+  end: () => void;
 }
 
 interface GroupOptions {
@@ -350,6 +352,17 @@ export class GroupState {
     if (!observer) return;
 
     /**
+     * The observer is shared by every group, so disconnect() would drop
+     * records already queued for the remaining groups. They are handled
+     * in a microtask, when the observer callback would have run.
+     */
+    const pending = observer.takeRecords();
+
+    if (pending.length > 0) {
+      queueMicrotask(() => GroupState.#handleMutations(pending));
+    }
+
+    /**
      * MutationObserver has no per-target unobserve; disconnect and
      * re-observe the remaining groups (rare -- teardown only).
      */
@@ -379,6 +392,7 @@ export class GroupState {
     this.#layout();
 
     return () => {
+      this.#endDrag();
       GroupState.#unobserve(element);
       this.element = null;
     };
@@ -399,7 +413,17 @@ export class GroupState {
   #layout(members: Members = this.#members()): void {
     const { panels, handles } = members;
 
-    if (this.#drag) this.#drag.members = members;
+    if (this.#drag) {
+      /**
+       * A removed handle never gets its pointerup, and browsers fire
+       * lostpointercapture at the document instead of the removed handle.
+       */
+      if (!handles.includes(this.#drag.handle)) {
+        this.#endDrag();
+      } else {
+        this.#drag.members = members;
+      }
+    }
 
     this.#knownPanels = panels;
     this.#knownHandles = handles;
@@ -749,7 +773,7 @@ export class GroupState {
     this.#syncSizesFromDOM(members.panels, measured);
 
     const move = (moveEvent: PointerEvent) => this.#dragMove(moveEvent);
-    const end = (endEvent: PointerEvent) => this.#endDrag(handleElement, endEvent);
+    const end = () => this.#endDrag();
 
     this.#drag = {
       prev,
@@ -760,6 +784,8 @@ export class GroupState {
       totalPx: measured.reduce((sum, value) => sum + value, 0),
       layoutPx: this.#layoutPxOf(members.panels),
       members,
+      handle: handleElement,
+      pointerId: event.pointerId,
       move,
       end,
     };
@@ -777,6 +803,7 @@ export class GroupState {
     handleElement.addEventListener('pointermove', move);
     handleElement.addEventListener('pointerup', end);
     handleElement.addEventListener('pointercancel', end);
+    handleElement.addEventListener('lostpointercapture', end);
     handleElement.setAttribute('data-resizing', '');
 
     document.body.style.cursor = this.#isHorizontal ? 'col-resize' : 'row-resize';
@@ -803,15 +830,17 @@ export class GroupState {
     );
   }
 
-  #endDrag(handleElement: HTMLElement, event: PointerEvent): void {
+  #endDrag(): void {
     const drag = this.#drag;
 
     if (!drag) return;
 
     this.#drag = null;
 
+    const handleElement = drag.handle;
+
     try {
-      handleElement.releasePointerCapture(event.pointerId);
+      handleElement.releasePointerCapture(drag.pointerId);
     } catch {
       // may not have been captured (tests)
     }
@@ -819,6 +848,7 @@ export class GroupState {
     handleElement.removeEventListener('pointermove', drag.move);
     handleElement.removeEventListener('pointerup', drag.end);
     handleElement.removeEventListener('pointercancel', drag.end);
+    handleElement.removeEventListener('lostpointercapture', drag.end);
     handleElement.removeAttribute('data-resizing');
 
     document.body.style.cursor = '';

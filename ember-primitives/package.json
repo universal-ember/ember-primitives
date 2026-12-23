@@ -52,7 +52,7 @@
     "@babel/plugin-transform-typescript": "^7.28.6",
     "@babel/preset-typescript": "^7.28.5",
     "@ember/library-tsconfig": "^2.0.0",
-    "@ember/test-helpers": "^5.4.1",
+    "@ember/test-helpers": "^5.8.1",
     "@ember/test-waiters": "^4.1.0",
     "@embroider/addon-dev": "^8.3.0",
     "@embroider/macros": "^1.19.7",

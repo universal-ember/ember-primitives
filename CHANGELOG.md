@@ -2,6 +2,22 @@
 
 ## Release (2026-12-23)
 
+* ember-primitives 0.71.0 (minor)
+* @universal-ember/docs-support 0.10.5 (patch)
+
+#### :rocket: Enhancement
+* `ember-primitives`
+  * [#917](https://github.com/universal-ember/ember-primitives/pull/917) [BREAKING] Use the built-in element keyword, drop ember-element-helper - consumers prior to ember-source 7.1 can use ember-element-helper's babel-plugin/polyfill ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+
+#### :house: Internal
+* `ember-primitives`
+  * [#918](https://github.com/universal-ember/ember-primitives/pull/918) Fix tests on Ember 7.5+ ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+
+#### Committers: 1
+- [@NullVoxPopuli](https://github.com/NullVoxPopuli)
+
+## Release (2026-12-23)
+
 * ember-primitives 0.70.2 (patch)
 
 #### :bug: Bug Fix

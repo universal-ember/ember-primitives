@@ -12,11 +12,28 @@ While installation is recommended, you are welcome to copy any implementation to
 
 ## Compatibility
 
-- ember-source 4.8+
+- ember-source 7.1+, or older with [the `element` polyfill](#ember-older-than-71)
 - Glint 1.0+
 - TypeScript 4.8+
 - ember-auto-import 2.6+
 - embroider 3.0+
+
+### Ember older than 7.1
+
+`ember-primitives` uses the `element` keyword, which is built in from ember-source 7.1. For older versions, install `ember-element-helper`, and add its Babel plugin before `babel-plugin-ember-template-compilation`:
+
+```js
+// babel.config.mjs
+export default {
+  plugins: [
+    "ember-element-helper/babel-plugin",
+    ["babel-plugin-ember-template-compilation", { /* ... */ }],
+    // ...
+  ],
+};
+```
+
+Apps that do not build with Vite also need a webpack rule. See the README of [`ember-element-helper`](https://github.com/emberjs/ember-element-helper).
 
 ### CSS Compatibility
 

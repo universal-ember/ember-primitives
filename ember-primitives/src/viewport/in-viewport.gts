@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { assert } from "@ember/debug";
-import { element } from "@ember/helper";
 
 import { modifier } from "ember-modifier";
 
@@ -96,8 +95,9 @@ export class InViewport extends Component<InViewportSignature> {
     return this.args.mode ?? "contain";
   }
 
-  get tagName(): string {
-    return this.args.tagName ?? "div";
+  get tagName() {
+    // `@tagName` can be any string, but the types of `(element)` need to know that it is an HTML element.
+    return (this.args.tagName ?? "div") as keyof HTMLElementTagNameMap;
   }
 
   get hasReachedViewport(): boolean {

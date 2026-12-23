@@ -23,7 +23,6 @@ In this example, we dynamically create a TextNode and Element, where, since the 
 import { REPL } from 'limber-ui';
 
 const code = `import Component from "@glimmer/component";
-import { element } from "@ember/helper";
 import { getSectionHeadingLevel } from "which-heading-do-i-need";
 
 class Heading extends Component {

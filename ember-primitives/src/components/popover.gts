@@ -1,4 +1,4 @@
-import { element, hash } from "@ember/helper";
+import { hash } from "@ember/helper";
 
 import { arrow } from "@floating-ui/dom";
 import { modifier as eModifier } from "ember-modifier";
@@ -128,8 +128,9 @@ const showPopover = eModifier<{ Element: Element }>((element) => {
   };
 });
 
+// `@as` can be any string, but `Content` types its element as a div.
 function getElementTag(tagName: undefined | string) {
-  return tagName || "div";
+  return (tagName || "div") as "div";
 }
 
 /**
@@ -160,9 +161,6 @@ const Content: TOC<{
   Blocks: { default: [] };
 }> = <template>
   {{#let (element (getElementTag @as)) as |El|}}
-    {{! @glint-ignore
-          @as can be any string, so El's type is Element rather than HTMLElement
-    }}
     <El popover="manual" {{showPopover}} {{@floating}} ...attributes>
       {{yield}}
     </El>

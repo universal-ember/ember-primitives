@@ -341,6 +341,9 @@ class TabContainer extends Component<{
               <@content />
             {{/if}}
           {{else}}
+            {{! @glint-ignore
+                  With @label, the block is plain content and takes no block params
+            }}
             {{yield}}
           {{/if}}
         </TabContent>

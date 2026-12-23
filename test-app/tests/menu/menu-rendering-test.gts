@@ -4,6 +4,7 @@ import { fn } from '@ember/helper';
 import { on } from '@ember/modifier';
 import {
   click,
+  currentURL,
   find,
   findAll,
   focus,
@@ -11,14 +12,15 @@ import {
   settled,
   triggerEvent,
   triggerKeyEvent,
+  visit,
   waitUntil,
 } from '@ember/test-helpers';
 import { module, test } from 'qunit';
-import { setupRenderingTest } from 'ember-qunit';
+import { setupApplicationTest, setupRenderingTest } from 'ember-qunit';
 
 import { Menu, PortalTargets } from 'ember-primitives';
 
-import { setupTabster } from 'ember-primitives/test-support';
+import { setupRouting, setupTabster } from 'ember-primitives/test-support';
 
 module('Rendering | menu', function (hooks) {
   setupRenderingTest(hooks);
@@ -163,36 +165,6 @@ module('Rendering | menu', function (hooks) {
 
           <m.Content class="content" as |c|>
             <c.Item>Item 1</c.Item>
-          </m.Content>
-        </Menu>
-      </template>
-    );
-
-    assert.dom('.content').doesNotExist();
-
-    await click('.trigger');
-
-    assert.dom('.content').exists({ count: 1 });
-    assert.dom('.trigger').hasAttribute('aria-expanded', 'true');
-
-    await click('[role="menuitem"]');
-
-    assert.dom('.trigger').hasAttribute('aria-expanded', 'false');
-    assert.dom('.content').doesNotExist();
-  });
-
-  test('can be closed by clicking a menu link item', async function (assert) {
-    await render(
-      <template>
-        <PortalTargets />
-
-        <Menu as |m|>
-          <m.Trigger class="trigger">
-            Trigger
-          </m.Trigger>
-
-          <m.Content class="content" as |c|>
-            <c.LinkItem @href="/">Item 1</c.LinkItem>
           </m.Content>
         </Menu>
       </template>
@@ -949,5 +921,50 @@ module('Rendering | menu', function (hooks) {
       'aria-controls=null',
       'aria-expanded=false',
     ]);
+  });
+});
+
+module('Application | menu', function (hooks) {
+  setupApplicationTest(hooks);
+  setupTabster(hooks);
+
+  test('clicking a menu link item navigates and closes the menu', async function (assert) {
+    setupRouting(this.owner, function () {
+      this.route('foo');
+    });
+
+    this.owner.register(
+      'template:application',
+      <template>
+        <PortalTargets />
+
+        <Menu as |m|>
+          <m.Trigger class="trigger">
+            Trigger
+          </m.Trigger>
+
+          <m.Content class="content" as |c|>
+            <c.LinkItem @href="/foo">Foo</c.LinkItem>
+          </m.Content>
+        </Menu>
+      </template>
+    );
+
+    await visit('/');
+
+    assert.dom('.trigger').hasAttribute('aria-expanded', 'false');
+    assert.dom('.content').doesNotExist();
+
+    await click('.trigger');
+
+    assert.strictEqual(currentURL(), '/');
+    assert.dom('.trigger').hasAttribute('aria-expanded', 'true');
+    assert.dom('.content').hasText('Foo');
+
+    await click('[role="menuitem"]');
+
+    assert.strictEqual(currentURL(), '/foo');
+    assert.dom('.trigger').hasAttribute('aria-expanded', 'false');
+    assert.dom('.content').doesNotExist();
   });
 });

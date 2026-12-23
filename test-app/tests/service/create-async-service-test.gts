@@ -101,7 +101,11 @@ module('createAsyncService', function (hooks) {
   });
 
   test('is singleton with await import', async function (assert) {
+    const { promise: canLoad, resolve: allowLoad } = Promise.withResolvers<void>();
+
     async function factory() {
+      await canLoad;
+
       const module = await import('./sample.ts');
 
       return module.Sample;
@@ -129,6 +133,7 @@ module('createAsyncService', function (hooks) {
     assert.dom('#a').hasNoText();
     assert.dom('#b').hasNoText();
 
+    allowLoad();
     await settled();
 
     assert.dom('#a').hasText('1');
@@ -136,7 +141,11 @@ module('createAsyncService', function (hooks) {
   });
 
   test('is singleton with await import and new', async function (assert) {
+    const { promise: canLoad, resolve: allowLoad } = Promise.withResolvers<void>();
+
     async function factory(): Promise<() => Sample> {
+      await canLoad;
+
       const module = await import('./sample.ts');
 
       return () => new module.Sample();
@@ -164,6 +173,7 @@ module('createAsyncService', function (hooks) {
     assert.dom('#a').hasNoText();
     assert.dom('#b').hasNoText();
 
+    allowLoad();
     await settled();
 
     assert.dom('#a').hasText('1');

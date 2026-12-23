@@ -2,6 +2,17 @@
 
 ## Release (2026-12-23)
 
+* ember-primitives 0.70.2 (patch)
+
+#### :bug: Bug Fix
+* `ember-primitives`
+  * [#913](https://github.com/universal-ember/ember-primitives/pull/913) Listen to the router service in scroll restoration ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+
+#### Committers: 1
+- [@NullVoxPopuli](https://github.com/NullVoxPopuli)
+
+## Release (2026-12-23)
+
 * ember-primitives 0.70.1 (patch)
 
 #### :bug: Bug Fix

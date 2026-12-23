@@ -1,24 +1,38 @@
 {
   "solution": {
     "ember-primitives": {
-      "impact": "patch",
-      "oldVersion": "0.70.1",
-      "newVersion": "0.70.2",
+      "impact": "minor",
+      "oldVersion": "0.70.2",
+      "newVersion": "0.71.0",
       "tagName": "latest",
       "constraints": [
         {
+          "impact": "minor",
+          "reason": "Appears in changelog section :rocket: Enhancement"
+        },
+        {
           "impact": "patch",
-          "reason": "Appears in changelog section :bug: Bug Fix"
+          "reason": "Appears in changelog section :house: Internal"
         }
       ],
       "pkgJSONPath": "./ember-primitives/package.json"
     },
     "@universal-ember/docs-support": {
-      "oldVersion": "0.10.4"
+      "impact": "patch",
+      "oldVersion": "0.10.4",
+      "newVersion": "0.10.5",
+      "tagName": "latest",
+      "constraints": [
+        {
+          "impact": "patch",
+          "reason": "Has dependency `workspace:^` on ember-primitives"
+        }
+      ],
+      "pkgJSONPath": "./packages/docs-support/package.json"
     },
     "which-heading-do-i-need": {
       "oldVersion": "0.4.2"
     }
   },
-  "description": "## Release (2026-12-23)\n\n* ember-primitives 0.70.2 (patch)\n\n#### :bug: Bug Fix\n* `ember-primitives`\n  * [#913](https://github.com/universal-ember/ember-primitives/pull/913) Listen to the router service in scroll restoration ([@NullVoxPopuli](https://github.com/NullVoxPopuli))\n\n#### Committers: 1\n- [@NullVoxPopuli](https://github.com/NullVoxPopuli)\n"
+  "description": "## Release (2026-12-23)\n\n* ember-primitives 0.71.0 (minor)\n* @universal-ember/docs-support 0.10.5 (patch)\n\n#### :rocket: Enhancement\n* `ember-primitives`\n  * [#917](https://github.com/universal-ember/ember-primitives/pull/917) [BREAKING] Use the built-in element keyword, drop ember-element-helper - consumers prior to ember-source 7.1 can use ember-element-helper's babel-plugin/polyfill ([@NullVoxPopuli](https://github.com/NullVoxPopuli))\n\n#### :house: Internal\n* `ember-primitives`\n  * [#918](https://github.com/universal-ember/ember-primitives/pull/918) Fix tests on Ember 7.5+ ([@NullVoxPopuli](https://github.com/NullVoxPopuli))\n\n#### Committers: 1\n- [@NullVoxPopuli](https://github.com/NullVoxPopuli)\n"
 }

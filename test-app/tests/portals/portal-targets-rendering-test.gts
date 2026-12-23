@@ -5,6 +5,7 @@ import { find, render, settled } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
 
+import { modifier } from 'ember-modifier';
 import { Portal, PORTALS, PortalTargets } from 'ember-primitives';
 import { findNearestTarget, PortalTarget } from 'ember-primitives/components/portal-targets';
 import { TrackedObject } from 'tracked-built-ins';
@@ -205,8 +206,12 @@ module('Rendering | <PortalTarget>', function (hooks) {
       </template>
     );
 
+    assert.dom('#first').exists('first target is mounted');
+
     state.showFirst = false;
     await settled();
+
+    assert.dom('#first').doesNotExist('first target is removed');
 
     state.showPortal = true;
     await settled();
@@ -227,27 +232,64 @@ module('Rendering | <PortalTarget>', function (hooks) {
       </template>
     );
 
-    const mountAndUnmount = () =>
-      renderComponent(
-        <template><PortalTarget @name={{PORTALS.popover}} /></template>,
-        {
-          into: document.createElement('div'),
-          owner: this.owner,
-        }
-      ).destroy();
+    /**
+     * Registration waits one microtask. This waits the same amount from the same
+     * element, so the steps show if the teardown ran before the registration.
+     */
+    const recordOrder = modifier((_: Element, [name]: [string]) => {
+      void Promise.resolve().then(() => assert.step(`${name}: registration runs`));
+
+      return () => assert.step(`${name}: torn down`);
+    });
+
+    const mountTarget = (name: string) => {
+      const into = document.createElement('div');
+      const result = renderComponent(
+        <template><PortalTarget @name={{PORTALS.popover}} {{recordOrder name}} /></template>,
+        { into, owner: this.owner }
+      );
+
+      return { into, destroy: () => result.destroy() };
+    };
 
     /**
      * The first `destroy` schedules a teardown flush, and the second joins it.
      * That flush is queued before the second target's registration, so the
      * second target is torn down before it registers.
      */
-    mountAndUnmount();
-    mountAndUnmount();
+    const first = mountTarget('first');
+
+    assert.dom('div', first.into).exists({ count: 1 }, 'first target is mounted');
+    first.destroy();
+
+    const second = mountTarget('second');
+
+    assert.dom('div', second.into).exists({ count: 1 }, 'second target is mounted');
+    second.destroy();
+
+    assert.verifySteps([], 'nothing has registered or been torn down yet');
+
     await settled();
+
+    assert.verifySteps(
+      [
+        'first: registration runs',
+        'first: torn down',
+        'second: torn down',
+        'second: registration runs',
+      ],
+      'the second target is torn down before its registration runs'
+    );
+    assert.dom('div', first.into).doesNotExist('first target is removed');
+    assert.dom('div', second.into).doesNotExist('second target is removed');
+
+    const defaultTarget = `[data-portal-name="${PORTALS.popover}"]`;
+
+    assert.dom(defaultTarget).hasNoText('nothing is portaled yet');
 
     state.showPortal = true;
     await settled();
 
-    assert.dom(`[data-portal-name="${PORTALS.popover}"]`).hasText('content');
+    assert.dom(defaultTarget).hasText('content', 'the portal renders in the default target');
   });
 });

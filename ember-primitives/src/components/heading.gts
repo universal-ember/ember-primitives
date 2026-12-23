@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
+import { element } from "@ember/helper";
 
-import { element } from "ember-element-helper";
 import { getSectionHeadingLevel } from "which-heading-do-i-need";
 
 import type Owner from "@ember/owner";

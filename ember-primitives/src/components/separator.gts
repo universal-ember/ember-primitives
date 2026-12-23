@@ -1,4 +1,4 @@
-import { element } from "ember-element-helper";
+import { element } from "@ember/helper";
 
 import type { TOC } from "@ember/component/template-only";
 

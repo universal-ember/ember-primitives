@@ -1,8 +1,8 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { assert } from "@ember/debug";
+import { element } from "@ember/helper";
 
-import { element } from "ember-element-helper";
 import { modifier } from "ember-modifier";
 
 import { viewport } from "./viewport.ts";

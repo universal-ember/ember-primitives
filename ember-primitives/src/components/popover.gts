@@ -1,7 +1,6 @@
-import { hash } from "@ember/helper";
+import { element, hash } from "@ember/helper";
 
 import { arrow } from "@floating-ui/dom";
-import { element } from "ember-element-helper";
 import { modifier as eModifier } from "ember-modifier";
 import { cell } from "ember-resources";
 
@@ -162,8 +161,7 @@ const Content: TOC<{
 }> = <template>
   {{#let (element (getElementTag @as)) as |El|}}
     {{! @glint-ignore
-          https://github.com/tildeio/ember-element-helper/issues/91
-          https://github.com/typed-ember/glint/issues/610
+          @as can be any string, so El's type is Element rather than HTMLElement
     }}
     <El popover="manual" {{showPopover}} {{@floating}} ...attributes>
       {{yield}}

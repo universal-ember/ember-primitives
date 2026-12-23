@@ -1,4 +1,4 @@
-import { settled } from '@ember/test-helpers';
+import { render, settled } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
 
@@ -118,5 +118,70 @@ module('color-scheme', function (hooks) {
     sync();
 
     assert.strictEqual(getColorScheme(), 'synthwave');
+  });
+
+  test('a system color scheme change is shown but not saved', async function (assert) {
+    const darkQuery = Object.assign(new EventTarget(), {
+      matches: false,
+      media: '(prefers-color-scheme: dark)',
+    });
+    const realMatchMedia = window.matchMedia;
+
+    window.matchMedia = () => darkQuery as unknown as MediaQueryList;
+
+    try {
+      sync();
+    } finally {
+      window.matchMedia = realMatchMedia;
+    }
+
+    colorScheme.on.update((theme) => assert.step(theme));
+
+    await render(
+      <template>
+        <output>{{colorScheme.current}}</output>
+      </template>
+    );
+
+    darkQuery.dispatchEvent(Object.assign(new Event('change'), { matches: true }));
+    await settled();
+
+    assert.dom('output').hasText('dark');
+    assert.strictEqual(getColorScheme(), 'dark');
+    assert.strictEqual(localPreference.read(), null);
+
+    darkQuery.dispatchEvent(Object.assign(new Event('change'), { matches: false }));
+    await settled();
+
+    assert.dom('output').hasText('light');
+    assert.strictEqual(getColorScheme(), 'light');
+    assert.strictEqual(localPreference.read(), null);
+    assert.verifySteps(['dark', 'light']);
+  });
+
+  test('a preference removed in another tab is not written back', async function (assert) {
+    colorScheme.update('synthwave');
+
+    await render(
+      <template>
+        <output>{{colorScheme.current}}</output>
+      </template>
+    );
+
+    localPreference.delete();
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: 'ember-primitives/color-scheme#local-preference',
+        oldValue: 'synthwave',
+        newValue: null,
+      })
+    );
+    await settled();
+
+    const system = prefers.dark() ? 'dark' : 'light';
+
+    assert.dom('output').hasText(system);
+    assert.strictEqual(getColorScheme(), system);
+    assert.strictEqual(localPreference.read(), null);
   });
 });

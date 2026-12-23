@@ -75,9 +75,8 @@ module('<Separator />', function (hooks) {
   test('non-hr elements get role="separator"', async function (assert) {
     await render(<template><Separator @as="div" /></template>);
 
-    assert.dom('div').exists();
-    assert.dom('div').hasAttribute('role', 'separator');
-    assert.dom('div').doesNotHaveAttribute('aria-hidden');
-    assert.dom('div').hasNoText();
+    assert.dom('div[role="separator"]').exists({ count: 1 });
+    assert.dom('div[role="separator"]').doesNotHaveAttribute('aria-hidden');
+    assert.dom('div[role="separator"]').hasNoText();
   });
 });

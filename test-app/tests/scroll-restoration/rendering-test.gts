@@ -11,6 +11,7 @@ import {
   setupScrollRestoration,
 } from 'ember-primitives/scroll-restoration';
 import { cell } from 'ember-resources';
+import RouteTemplate from 'ember-route-template';
 
 import { getRouter } from 'ember-primitives/test-support';
 
@@ -62,16 +63,18 @@ async function go(owner: Owner, url: string) {
 }
 
 function manualLayout(ready: { current: boolean }) {
-  return <template>
-    <div data-scroller style="height: 100px; overflow: auto;">
-      <div style="height: 5000px;">
-        {{outlet}}
-        {{#if ready.current}}
-          {{restoreScroll}}
-        {{/if}}
+  return RouteTemplate(
+    <template>
+      <div data-scroller style="height: 100px; overflow: auto;">
+        <div style="height: 5000px;">
+          {{outlet}}
+          {{#if ready.current}}
+            {{restoreScroll}}
+          {{/if}}
+        </div>
       </div>
-    </div>
-  </template>;
+    </template>
+  );
 }
 
 function setup(owner: Owner, options: Options = {}) {
@@ -105,15 +108,17 @@ module('scroll-restoration', function (hooks) {
 
     this.owner.register(
       'template:application',
-      <template>
-        <div data-scroller style="height: 100px; overflow: auto;">
-          <a href="/bar#target">bar target</a>
-          <div style="height: 5000px;">
-            {{outlet}}
-            <p id="target" style="margin-top: 3000px;">target</p>
+      RouteTemplate(
+        <template>
+          <div data-scroller style="height: 100px; overflow: auto;">
+            <a href="/bar#target">bar target</a>
+            <div style="height: 5000px;">
+              {{outlet}}
+              <p id="target" style="margin-top: 3000px;">target</p>
+            </div>
           </div>
-        </div>
-      </template>
+        </template>
+      )
     );
   });
 
@@ -225,7 +230,10 @@ module('scroll-restoration', function (hooks) {
   });
 
   test('restoreScroll does nothing without scroll restoration', async function (assert) {
-    this.owner.register('template:application', <template>{{restoreScroll}}{{outlet}}</template>);
+    this.owner.register(
+      'template:application',
+      RouteTemplate(<template>{{restoreScroll}}{{outlet}}</template>)
+    );
 
     await visit('/');
 
@@ -255,16 +263,18 @@ module('scroll-restoration', function (hooks) {
 
     this.owner.register(
       'template:application',
-      <template>
-        <div data-scroller style="height: 100px; overflow: auto;">
-          <div style="height: 5000px;">
-            {{outlet}}
-            {{#if ready.current}}
-              {{restoreScroll}}
-            {{/if}}
+      RouteTemplate(
+        <template>
+          <div data-scroller style="height: 100px; overflow: auto;">
+            <div style="height: 5000px;">
+              {{outlet}}
+              {{#if ready.current}}
+                {{restoreScroll}}
+              {{/if}}
+            </div>
           </div>
-        </div>
-      </template>
+        </template>
+      )
     );
 
     setup(this.owner, { manual: true });
@@ -284,7 +294,7 @@ module('scroll-restoration', function (hooks) {
   });
 
   test('manual: restoreScroll that renders with the new page', async function (assert) {
-    this.owner.register('template:bar', <template>{{restoreScroll}}</template>);
+    this.owner.register('template:bar', RouteTemplate(<template>{{restoreScroll}}</template>));
 
     setup(this.owner, { manual: true });
 
@@ -306,14 +316,16 @@ module('scroll-restoration', function (hooks) {
 
     this.owner.register(
       'template:application',
-      <template>
-        <div data-scroller style="height: 100px; overflow: auto;">
-          <div style="height: 5000px;">
-            {{outlet}}
-            {{restoreScroll (latest loading.current content.current)}}
+      RouteTemplate(
+        <template>
+          <div data-scroller style="height: 100px; overflow: auto;">
+            <div style="height: 5000px;">
+              {{outlet}}
+              {{restoreScroll (latest loading.current content.current)}}
+            </div>
           </div>
-        </div>
-      </template>
+        </template>
+      )
     );
 
     setup(this.owner, { manual: true });

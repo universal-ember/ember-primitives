@@ -3,6 +3,8 @@ import { click, visit } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 import { setupApplicationTest } from 'ember-qunit';
 
+import RouteTemplate from 'ember-route-template';
+
 import { getRouter, setupRouting } from 'ember-primitives/test-support';
 
 module('@properLinks', function (hooks) {
@@ -35,10 +37,12 @@ module('@properLinks', function (hooks) {
 
     this.owner.register(
       'template:application',
-      <template>
-        <a href="/foo">Foo</a>
-        <a href="/bar">Bar</a>
-      </template>
+      RouteTemplate(
+        <template>
+          <a href="/foo">Foo</a>
+          <a href="/bar">Bar</a>
+        </template>
+      )
     );
 
     await visit('/');
@@ -63,11 +67,13 @@ module('@properLinks', function (hooks) {
 
     this.owner.register(
       'template:application',
-      <template>
-        <a href="/foo">Foo</a>
-        <a href="/foo/foo-foo">Foo Foo</a>
-        <a href="/bar">Bar</a>
-      </template>
+      RouteTemplate(
+        <template>
+          <a href="/foo">Foo</a>
+          <a href="/foo/foo-foo">Foo Foo</a>
+          <a href="/bar">Bar</a>
+        </template>
+      )
     );
 
     await visit('/');
@@ -99,10 +105,12 @@ module('@properLinks', function (hooks) {
 
     this.owner.register(
       'template:application',
-      <template>
-        <a href="/the-root/foo">Foo</a>
-        <a href="/the-root/bar">Bar</a>
-      </template>
+      RouteTemplate(
+        <template>
+          <a href="/the-root/foo">Foo</a>
+          <a href="/the-root/bar">Bar</a>
+        </template>
+      )
     );
 
     await visit('/');
@@ -130,11 +138,13 @@ module('@properLinks', function (hooks) {
 
     this.owner.register(
       'template:application',
-      <template>
-        <a href="/foo?greeting='hello%20there'">Foo</a>
-        <a href="/foo?greeting='general%20kenobi'">Foo</a>
-        <a href="/bar">Bar</a>
-      </template>
+      RouteTemplate(
+        <template>
+          <a href="/foo?greeting='hello%20there'">Foo</a>
+          <a href="/foo?greeting='general%20kenobi'">Foo</a>
+          <a href="/bar">Bar</a>
+        </template>
+      )
     );
 
     this.owner.register(

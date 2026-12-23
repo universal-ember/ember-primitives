@@ -19,6 +19,7 @@ import { module, test } from 'qunit';
 import { setupApplicationTest, setupRenderingTest } from 'ember-qunit';
 
 import { CommandPalette, Dialog, Modal } from 'ember-primitives';
+import RouteTemplate from 'ember-route-template';
 
 import { setupRouting, setupTabster } from 'ember-primitives/test-support';
 
@@ -477,15 +478,17 @@ module('Application | command-palette', function (hooks) {
 
     this.owner.register(
       'template:application',
-      <template>
-        <CommandPalette as |p|>
-          <p.Input aria-label="Search" />
-          <p.List as |l|>
-            <l.LinkItem @href="/one">One</l.LinkItem>
-            <l.LinkItem @href="/two">Two</l.LinkItem>
-          </p.List>
-        </CommandPalette>
-      </template>
+      RouteTemplate(
+        <template>
+          <CommandPalette as |p|>
+            <p.Input aria-label="Search" />
+            <p.List as |l|>
+              <l.LinkItem @href="/one">One</l.LinkItem>
+              <l.LinkItem @href="/two">Two</l.LinkItem>
+            </p.List>
+          </CommandPalette>
+        </template>
+      )
     );
 
     await visit('/');

@@ -56,7 +56,6 @@
       "ember-cli-babel": "^8.3.1",
       "ember-primitives": "workspace:^",
       "ember-repl": "^8.0.0",
-      "ember-source": "^7.4.1",
       "kolay": "github:universal-ember/kolay#dist",
       "reactiveweb": "^1.9.1",
       "tracked-toolbox": "^3.0.0"

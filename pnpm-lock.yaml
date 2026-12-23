@@ -15,7 +15,6 @@ overrides:
   ember-cli-babel: ^8.3.1
   ember-primitives: workspace:^
   ember-repl: ^8.0.0
-  ember-source: ^7.4.1
   kolay: github:universal-ember/kolay#dist
   reactiveweb: ^1.9.1
   tracked-toolbox: ^3.0.0
@@ -1761,7 +1760,7 @@ packages:
     resolution: {integrity: sha512-jrwvSNUWJG1HpkCjGaCw2KmUqImCkkQqir2eFQDUu9i64eQ2cSMPjUVBFg3WG+mUWe46neehjOTQsepUNDlCXg==}
     hasBin: true
     peerDependencies:
-      ember-source: ^7.4.1
+      ember-source: '>=3.28.0'
       typescript: '>=5.6.0'
     peerDependenciesMeta:
       ember-source:
@@ -4036,7 +4035,7 @@ packages:
     resolution: {integrity: sha512-LY92LRkO+wDiqeIjni3IXn1xV8lIUJzIm7Ywh7+sGeKpxy2qBtSlnyyFIAxBjCfD1RrM3wGSh3WKA41y+LS5lw==}
     peerDependencies:
       '@ember/test-helpers': '>=3.0.0'
-      ember-source: ^7.4.1
+      ember-source: '>= 3.28.0'
     peerDependenciesMeta:
       '@ember/test-helpers':
         optional: true
@@ -4045,7 +4044,7 @@ packages:
     resolution: {integrity: sha512-qV3vxJKw5+7TVDdtdLPy8PhVsh58MlK8jwzqh5xeOwJPNP7o0+BlhvwoIlLYTPzGaHdfjEIFCgVSyMRGd74E1g==}
     engines: {node: '>= 18.*'}
     peerDependencies:
-      ember-source: ^7.4.1
+      ember-source: '>= 5'
 
   ember-mobile-menu@6.1.0:
     resolution: {integrity: sha512-GbQYyZ7ABVLzBJZunuINJFfyNr+ow9aSMaOJJkjIy3DnlE6+KfC6w3sovykaZEaOSAmTYuzRj6ST24RJgqXAeA==}

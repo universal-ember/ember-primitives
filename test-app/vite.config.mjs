@@ -1,4 +1,4 @@
-import { ember, extensions } from "@embroider/vite";
+import { classicEmberSupport, ember, extensions } from "@embroider/vite";
 
 import { babel } from "@rollup/plugin-babel";
 import { defineConfig } from "vite";
@@ -14,6 +14,8 @@ export default defineConfig(() => ({
     ),
   },
   plugins: [
+    // Set by the scenarios in .try.mjs
+    process.env.ENABLE_COMPAT_BUILD ? classicEmberSupport() : null,
     ember(),
     babel({
       babelHelpers: "runtime",

@@ -1,6 +1,6 @@
 import Controller from '@ember/controller';
 import Router from '@ember/routing/router';
-import { click, find, settled, triggerEvent, visit } from '@ember/test-helpers';
+import { click, find, getDeprecations, settled, triggerEvent, visit } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 import { setupApplicationTest } from 'ember-qunit';
 
@@ -131,6 +131,16 @@ module('scroll-restoration', function (hooks) {
     await go(this.owner, '/bar');
 
     assert.strictEqual(scroller().scrollTop, 0);
+  });
+
+  test('does not use the deprecated events of the router', async function (assert) {
+    setup(this.owner);
+
+    await visit('/foo');
+
+    const evented = getDeprecations().filter(({ options }) => options?.id === 'deprecate-evented');
+
+    assert.deepEqual(evented, []);
   });
 
   test('back and forward scroll to the saved position', async function (assert) {

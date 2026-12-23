@@ -1,6 +1,6 @@
 /** eslint-disable @typescript-eslint/ban-ts-comment */
 import { assert as debugAssert } from '@ember/debug';
-import { run } from '@ember/runloop';
+import { renderComponent } from '@ember/renderer';
 import { find, render, settled } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
@@ -215,14 +215,10 @@ module('Rendering | <PortalTarget>', function (hooks) {
   });
 
   test('a target that mounts and unmounts in the same tick does not capture later portals', async function (assert) {
-    const state = new TrackedObject({ showTarget: false, showPortal: false });
+    const state = new TrackedObject({ showPortal: false });
 
     await render(
       <template>
-        {{#if state.showTarget}}
-          <PortalTarget @name={{PORTALS.popover}} />
-        {{/if}}
-
         <PortalTargets />
 
         {{#if state.showPortal}}
@@ -231,14 +227,22 @@ module('Rendering | <PortalTarget>', function (hooks) {
       </template>
     );
 
+    const mountAndUnmount = () =>
+      renderComponent(
+        <template><PortalTarget @name={{PORTALS.popover}} /></template>,
+        {
+          into: document.createElement('div'),
+          owner: this.owner,
+        }
+      ).destroy();
+
     /**
-     * Each `run` renders synchronously, so the target is inserted and
-     * destroyed before any microtask runs.
+     * The first `destroy` schedules a teardown flush, and the second joins it.
+     * That flush is queued before the second target's registration, so the
+     * second target is torn down before it registers.
      */
-    // eslint-disable-next-line ember/no-runloop
-    run(() => (state.showTarget = true));
-    // eslint-disable-next-line ember/no-runloop
-    run(() => (state.showTarget = false));
+    mountAndUnmount();
+    mountAndUnmount();
     await settled();
 
     state.showPortal = true;

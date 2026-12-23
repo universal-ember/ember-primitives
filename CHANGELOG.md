@@ -1,5 +1,40 @@
 # Changelog 
 
+## Release (2026-12-23)
+
+* ember-primitives 0.70.1 (patch)
+
+#### :bug: Bug Fix
+* `ember-primitives`
+  * [#911](https://github.com/universal-ember/ember-primitives/pull/911) Fix ember-primitives dependencies and test-support types path ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#898](https://github.com/universal-ember/ember-primitives/pull/898) Fix PortalTarget registration when targets unmount ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#892](https://github.com/universal-ember/ember-primitives/pull/892) Do not save system or other-tab color schemes as the preference ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#890](https://github.com/universal-ember/ember-primitives/pull/890) Fix Tabs panels for @value tabs and @activeTab changes after a click ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#889](https://github.com/universal-ember/ember-primitives/pull/889) Keep the slider's native input on the shown value ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#888](https://github.com/universal-ember/ember-primitives/pull/888) Fix Rating onChange toggle value, total, and fractional steps ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#886](https://github.com/universal-ember/ember-primitives/pull/886) Resizable: end a drag when its handle or group goes away ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#902](https://github.com/universal-ember/ember-primitives/pull/902) Apply a Zoetrope gap or offset of 0 ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#899](https://github.com/universal-ember/ember-primitives/pull/899) Skip setupTabster when the context is destroyed during the import ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#891](https://github.com/universal-ember/ember-primitives/pull/891) Render the loaded component when load has no success block ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#893](https://github.com/universal-ember/ember-primitives/pull/893) Cache createAsyncService per owner ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#894](https://github.com/universal-ember/ember-primitives/pull/894) Resolve relative Link hrefs against the current page ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#895](https://github.com/universal-ember/ember-primitives/pull/895) Ignore extra whitespace in bodyClass ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#896](https://github.com/universal-ember/ember-primitives/pull/896) Show suggestions when emit finds no matching file ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#897](https://github.com/universal-ember/ember-primitives/pull/897) Stop IncrementalEach ticks after the last batch ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#900](https://github.com/universal-ember/ember-primitives/pull/900) Install the ResizeObserver onerror wrapper once and keep the handler result ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#901](https://github.com/universal-ember/ember-primitives/pull/901) Progress: treat a max of 0 as invalid ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#906](https://github.com/universal-ember/ember-primitives/pull/906) Shadowed: copy only stylesheets and <style> tags with @includeStyles ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#903](https://github.com/universal-ember/ember-primitives/pull/903) Fix OTP test waiters and let <Submit> yield its block ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#904](https://github.com/universal-ember/ember-primitives/pull/904) Set up the menu trigger once per element ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#905](https://github.com/universal-ember/ember-primitives/pull/905) anchorTo: pass hideOptions to the hide middleware and skip updates after teardown ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#907](https://github.com/universal-ember/ember-primitives/pull/907) Remove dead code and stale turbo inputs ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#908](https://github.com/universal-ember/ember-primitives/pull/908) Share the modal dialog logic between Modal and Drawer ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#910](https://github.com/universal-ember/ember-primitives/pull/910) CommandPalette: ignore keydown events without a key ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#887](https://github.com/universal-ember/ember-primitives/pull/887) Keep Toggle and Switch state in sync when @onChange is passed ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+
+#### Committers: 1
+- [@NullVoxPopuli](https://github.com/NullVoxPopuli)
+
 ## Release (2026-12-21)
 
 * ember-primitives 0.70.0 (minor)

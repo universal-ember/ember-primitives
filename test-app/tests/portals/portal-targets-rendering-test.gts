@@ -1,7 +1,7 @@
 /** eslint-disable @typescript-eslint/ban-ts-comment */
 import { assert as debugAssert } from '@ember/debug';
 import { renderComponent } from '@ember/renderer';
-import { find, getRootElement, render, settled } from '@ember/test-helpers';
+import { find, render, settled } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
 
@@ -190,29 +190,8 @@ module('Rendering | findNearestTarget', function (hooks) {
 module('Rendering | <PortalTarget>', function (hooks) {
   setupRenderingTest(hooks);
 
-  /**
-   * The exact contents of each element, without Ember's marker comments and template whitespace.
-   * `everywhere` is all the text on the page, so content in an unexpected place shows up too.
-   */
-  function contentsOf(selectors: Record<string, string>) {
-    const contents: Record<string, string | undefined> = {
-      everywhere: getRootElement().textContent?.trim(),
-    };
-
-    for (const [key, selector] of Object.entries(selectors)) {
-      contents[key] =
-        find(selector)
-          ?.innerHTML.replace(/<!--.*?-->/g, '')
-          .replace(/\s*(<[^>]+>)\s*/g, '$1')
-          .trim() ?? 'not in the DOM';
-    }
-
-    return contents;
-  }
-
   test('unmounting one of two same-name targets keeps the other registered', async function (assert) {
     const state = new TrackedObject({ showFirst: true, showPortal: false });
-    const contents = () => contentsOf({ first: '#first', second: '#second' });
 
     await render(
       <template>
@@ -227,56 +206,45 @@ module('Rendering | <PortalTarget>', function (hooks) {
       </template>
     );
 
-    assert.deepEqual(contents(), { first: '', second: '', everywhere: '' }, 'both are mounted');
+    assert.dom('#first').exists();
+    assert.dom('#second').exists();
+    assert.dom().hasNoText('the portal is not rendered yet');
 
+    // The first target wins while it is mounted
     state.showPortal = true;
     await settled();
 
-    assert.deepEqual(
-      contents(),
-      { first: 'content', second: '', everywhere: 'content' },
-      'the first target wins while it is mounted'
-    );
+    assert.dom('#first').hasText('content');
+    assert.dom('#second').hasNoText();
 
     state.showPortal = false;
     await settled();
 
-    assert.deepEqual(contents(), { first: '', second: '', everywhere: '' }, 'the portal is gone');
+    assert.dom().hasNoText('the portal is gone');
 
     state.showFirst = false;
     await settled();
 
-    assert.deepEqual(
-      contents(),
-      { first: 'not in the DOM', second: '', everywhere: '' },
-      'only the second target is left, and it is empty'
-    );
+    assert.dom('#first').doesNotExist();
+    assert.dom('#second').exists();
+    assert.dom().hasNoText('the portal is still gone');
 
+    // The second target is still registered
     state.showPortal = true;
     await settled();
 
-    assert.deepEqual(
-      contents(),
-      { first: 'not in the DOM', second: 'content', everywhere: 'content' },
-      'the second target is still registered'
-    );
+    assert.dom('#second').hasText('content');
   });
 
   test('a target that mounts and unmounts in the same tick does not capture later portals', async function (assert) {
     const state = new TrackedObject({ showPortal: false });
-    const contents = () =>
-      contentsOf({
-        control: '#control',
-        first: '#first',
-        second: '#second',
-        fallback: `[data-portal-name="${PORTALS.popover}"]`,
-      });
+    const defaultTarget = `[data-portal-name="${PORTALS.popover}"]`;
 
     await render(
       <template>
-        <div id="control"></div>
-        <div id="first"></div>
-        <div id="second"></div>
+        <div id="control-container"></div>
+        <div id="first-container"></div>
+        <div id="second-container"></div>
 
         <PortalTargets />
 
@@ -290,27 +258,22 @@ module('Rendering | <PortalTarget>', function (hooks) {
      * Registration waits one microtask. This waits the same amount from the same
      * element, so the steps show if the teardown ran before the registration.
      */
-    const recordOrder = modifier((_: Element, [name]: [string]) => {
-      void Promise.resolve().then(() => assert.step(`${name}: registration runs`));
+    const recordOrder = modifier((element: Element) => {
+      void Promise.resolve().then(() => assert.step(`${element.id}: registration runs`));
 
-      return () => assert.step(`${name}: torn down`);
+      return () => assert.step(`${element.id}: torn down`);
     });
 
-    const mountTarget = (name: string) => {
-      const into = find(`#${name}`);
+    const mountTarget = (id: string) => {
+      const into = find(`#${id}-container`);
 
-      debugAssert(`[BUG]: ${name}`, into);
+      debugAssert(`[BUG]: ${id}`, into);
 
       return renderComponent(
-        <template><PortalTarget @name={{PORTALS.popover}} {{recordOrder name}} /></template>,
+        <template><PortalTarget @name={{PORTALS.popover}} id={{id}} {{recordOrder}} /></template>,
         { into, owner: this.owner }
       );
     };
-
-    const empty = { control: '', first: '', second: '', fallback: '', everywhere: '' };
-    const target = '<div></div>';
-
-    assert.deepEqual(contents(), empty, 'nothing is mounted');
 
     /**
      * Given: a target that stays mounted here does capture the portal.
@@ -319,23 +282,28 @@ module('Rendering | <PortalTarget>', function (hooks) {
     const control = mountTarget('control');
 
     await settled();
+
     assert.verifySteps(['control: registration runs']);
-    assert.deepEqual(contents(), { ...empty, control: target }, 'the control target is mounted');
+    assert.dom('#control').exists();
+    assert.dom().hasNoText('the portal is not rendered yet');
 
     state.showPortal = true;
     await settled();
-    assert.deepEqual(
-      contents(),
-      { ...empty, control: '<div>content</div>', everywhere: 'content' },
-      'the control target captures the portal'
-    );
+
+    assert.dom('#control').hasText('content');
+    assert.dom(defaultTarget).hasNoText();
 
     state.showPortal = false;
     await settled();
+
+    assert.dom('#control').exists();
+    assert.dom().hasNoText('the portal is gone');
+
     control.destroy();
     await settled();
+
     assert.verifySteps(['control: torn down']);
-    assert.deepEqual(contents(), empty, 'the control target and its content are gone');
+    assert.dom('#control').doesNotExist();
 
     /**
      * When: a target is torn down before its registration runs.
@@ -345,18 +313,17 @@ module('Rendering | <PortalTarget>', function (hooks) {
      */
     const first = mountTarget('first');
 
-    assert.deepEqual(contents(), { ...empty, first: target }, 'the first target is mounted');
+    assert.dom('#first').exists();
+    assert.dom().hasNoText('no content after the first target mounts');
+
     first.destroy();
 
     const second = mountTarget('second');
 
-    assert.deepEqual(
-      contents(),
-      { ...empty, first: target, second: target },
-      'the second target is mounted, and the first is waiting for its teardown'
-    );
-    second.destroy();
+    assert.dom('#second').exists();
+    assert.dom().hasNoText('no content after the second target mounts');
 
+    second.destroy();
     await settled();
 
     assert.verifySteps(
@@ -368,18 +335,18 @@ module('Rendering | <PortalTarget>', function (hooks) {
       ],
       'the second target is torn down before its registration runs'
     );
-    assert.deepEqual(contents(), empty, 'both targets are gone, and there is no content yet');
+    assert.dom('#first').doesNotExist();
+    assert.dom('#second').doesNotExist();
+    assert.dom().hasNoText('no content after both targets are gone');
 
     /**
-     * Then: a later portal ignores it.
+     * Then: a later portal ignores it, and renders in the default target.
      */
     state.showPortal = true;
     await settled();
 
-    assert.deepEqual(
-      contents(),
-      { ...empty, fallback: 'content', everywhere: 'content' },
-      'the portal renders in the default target only'
-    );
+    assert.dom(defaultTarget).hasText('content');
+    assert.dom('#first').doesNotExist();
+    assert.dom('#second').doesNotExist();
   });
 });

@@ -7,6 +7,7 @@ import { renderSettled } from '@ember/renderer';
 import type { Newable } from './type-utils.ts';
 import type Owner from '@ember/owner';
 import type EmberRouter from '@ember/routing/router';
+import type RouterService from '@ember/routing/router-service';
 
 export interface Options {
   /**
@@ -137,7 +138,10 @@ export function setupScrollRestoration(router: RouterLike, options: Options = {}
 
   assert('setupScrollRestoration requires a router with an owner', owner);
 
-  const instance = new ScrollMemory(router, options);
+  /**
+   * `on` and `off` are deprecated on the router, but not on the router service.
+   */
+  const instance = new ScrollMemory(owner.lookup('service:router'), options);
 
   instances.set(owner, instance);
 
@@ -218,7 +222,7 @@ export class restoreScroll extends Helper<RestoreScrollSignature> {
 }
 
 class ScrollMemory {
-  #router: RouterLike;
+  #router: RouterService;
   #options: Options;
   #positions = new Map<string, number>();
 
@@ -235,7 +239,7 @@ class ScrollMemory {
   #hasInput = false;
   #previousRestoration: History['scrollRestoration'];
 
-  constructor(router: RouterLike, options: Options) {
+  constructor(router: RouterService, options: Options) {
     this.#router = router;
     this.#options = options;
     this.#positions = read();

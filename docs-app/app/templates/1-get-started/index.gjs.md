@@ -20,14 +20,16 @@ While installation is recommended, you are welcome to copy any implementation to
 
 ### Ember older than 7.1
 
-`ember-primitives` uses the `element` keyword, which is built in from ember-source 7.1. For older versions, install `ember-element-helper`, and add its Babel plugin before `babel-plugin-ember-template-compilation`:
+`ember-primitives` uses the `element` keyword, which is built in from ember-source 7.1. For older versions, install `ember-element-helper`, and add its template transform to `babel-plugin-ember-template-compilation`:
 
 ```js
 // babel.config.mjs
 export default {
   plugins: [
-    "ember-element-helper/babel-plugin",
-    ["babel-plugin-ember-template-compilation", { /* ... */ }],
+    [
+      "babel-plugin-ember-template-compilation",
+      { transforms: ["ember-element-helper/template-transform" /* ... */] },
+    ],
     // ...
   ],
 };

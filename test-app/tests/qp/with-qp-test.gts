@@ -5,7 +5,6 @@ import { module, test } from 'qunit';
 import { setupApplicationTest } from 'ember-qunit';
 
 import { withQP } from 'ember-primitives/qp';
-import RouteTemplate from 'ember-route-template';
 
 module('withQP', function (hooks) {
   setupApplicationTest(hooks);
@@ -13,11 +12,9 @@ module('withQP', function (hooks) {
   test('it wokrs', async function (assert) {
     this.owner.register(
       'template:application',
-      RouteTemplate(
-        <template>
-          <a href={{withQP "foo" "2"}}>link</a>
-        </template>
-      )
+      <template>
+        <a href={{withQP "foo" "2"}}>link</a>
+      </template>
     );
     this.owner.register(
       'controller:application',

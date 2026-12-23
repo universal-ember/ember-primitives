@@ -1,4 +1,4 @@
-import { find, render } from '@ember/test-helpers';
+import { getRootElement, render } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
 
@@ -13,24 +13,25 @@ module('Rendering | load', function (hooks) {
 
     await render(
       <template>
-        <div id="output"><Loader>
-            <:loading>
-              {{step "loading"}}
-            </:loading>
-            <:error>
-              {{step "error"}}
-            </:error>
-            <:success as |comp|>
-              {{step "success"}}
-              <comp />
-            </:success>
-          </Loader></div>
+        <Loader>
+          <:loading>
+            {{step "loading"}}
+          </:loading>
+          <:error>
+            {{step "error"}}
+          </:error>
+          <:success as |comp|>
+            {{step "success"}}
+            <comp />
+          </:success>
+        </Loader>
       </template>
     );
 
     assert.verifySteps(['success']);
     assert.dom().hasText('hi');
-    assert.strictEqual(find('#output')?.innerHTML.trim(), 'hi', 'there are no elements');
+    // @ts-expect-error
+    assert.strictEqual(getRootElement().innerHTML.trim(), 'hi', 'there are no elements');
   });
 
   test('it works with no promise', async function (assert) {
@@ -39,24 +40,25 @@ module('Rendering | load', function (hooks) {
 
     await render(
       <template>
-        <div id="output"><Loader>
-            <:loading>
-              {{step "loading"}}
-            </:loading>
-            <:error>
-              {{step "error"}}
-            </:error>
-            <:success as |component|>
-              {{step "success"}}
-              <component />
-            </:success>
-          </Loader></div>
+        <Loader>
+          <:loading>
+            {{step "loading"}}
+          </:loading>
+          <:error>
+            {{step "error"}}
+          </:error>
+          <:success as |component|>
+            {{step "success"}}
+            <component />
+          </:success>
+        </Loader>
       </template>
     );
 
     assert.verifySteps(['success']);
     assert.dom().hasText('hi');
-    assert.strictEqual(find('#output')?.innerHTML.trim(), 'hi', 'there are no elements');
+    // @ts-expect-error
+    assert.strictEqual(getRootElement().innerHTML.trim(), 'hi', 'there are no elements');
   });
 
   test('it works with a resolved promise', async function (assert) {
@@ -66,24 +68,25 @@ module('Rendering | load', function (hooks) {
 
     await render(
       <template>
-        <div id="output"><Loader>
-            <:loading>
-              {{step "loading"}}
-            </:loading>
-            <:error>
-              {{step "error"}}
-            </:error>
-            <:success as |component|>
-              {{step "success"}}
-              <component />
-            </:success>
-          </Loader></div>
+        <Loader>
+          <:loading>
+            {{step "loading"}}
+          </:loading>
+          <:error>
+            {{step "error"}}
+          </:error>
+          <:success as |component|>
+            {{step "success"}}
+            <component />
+          </:success>
+        </Loader>
       </template>
     );
 
     assert.verifySteps(['loading', 'success']);
     assert.dom().hasText('hi');
-    assert.strictEqual(find('#output')?.innerHTML.trim(), 'hi', 'there are no elements');
+    // @ts-expect-error
+    assert.strictEqual(getRootElement().innerHTML.trim(), 'hi', 'there are no elements');
   });
 
   test('it works with a promise', async function (assert) {
@@ -98,24 +101,25 @@ module('Rendering | load', function (hooks) {
 
     await render(
       <template>
-        <div id="output"><Loader>
-            <:loading>
-              {{step "loading"}}
-            </:loading>
-            <:error>
-              {{step "error"}}
-            </:error>
-            <:success as |component|>
-              {{step "success"}}
-              <component />
-            </:success>
-          </Loader></div>
+        <Loader>
+          <:loading>
+            {{step "loading"}}
+          </:loading>
+          <:error>
+            {{step "error"}}
+          </:error>
+          <:success as |component|>
+            {{step "success"}}
+            <component />
+          </:success>
+        </Loader>
       </template>
     );
 
     assert.verifySteps(['loading', 'success']);
     assert.dom().hasText('hi');
-    assert.strictEqual(find('#output')?.innerHTML.trim(), 'hi', 'there are no elements');
+    // @ts-expect-error
+    assert.strictEqual(getRootElement().innerHTML.trim(), 'hi', 'there are no elements');
   });
   test('it renders the resolved component when there is no success block', async function (assert) {
     const Hi = <template>hi</template>;

@@ -4,7 +4,6 @@ import { module, test } from 'qunit';
 import { setupApplicationTest } from 'ember-qunit';
 
 import Link from 'ember-primitives/components/link';
-import RouteTemplate from 'ember-route-template';
 
 import { setupRouting } from 'ember-primitives/test-support';
 
@@ -19,13 +18,11 @@ module('<Link />', function (hooks) {
 
     this.owner.register(
       'template:application',
-      RouteTemplate(
-        <template>
-          <Link @href="/foo">Foo</Link>
-          <Link @href="/bar">Bar</Link>
-          <Link @href="/">Home</Link>
-        </template>
-      )
+      <template>
+        <Link @href="/foo">Foo</Link>
+        <Link @href="/bar">Bar</Link>
+        <Link @href="/">Home</Link>
+      </template>
     );
 
     await visit('/');
@@ -59,15 +56,12 @@ module('<Link />', function (hooks) {
 
     this.owner.register(
       'template:application',
-      RouteTemplate(
-        <template>
-          <Link @href="/foo/a">a</Link>
-          <Link @href="/foo/b">b</Link>
-          <Link @href="/foo">Foo Home</Link>
-          <Link @href="/foo" @activeOnSubPaths={{true}} data-test-subpath>Foo Home Active On
-            Subpaths</Link>
-        </template>
-      )
+      <template>
+        <Link @href="/foo/a">a</Link>
+        <Link @href="/foo/b">b</Link>
+        <Link @href="/foo">Foo Home</Link>
+        <Link @href="/foo" @activeOnSubPaths={{true}} data-test-subpath>Foo Home Active On Subpaths</Link>
+      </template>
     );
 
     await visit('/');
@@ -112,13 +106,11 @@ module('<Link />', function (hooks) {
 
     this.owner.register(
       'template:application',
-      RouteTemplate(
-        <template>
-          <Link @href="/some-root/foo">Foo</Link>
-          <Link @href="/some-root/bar">Bar</Link>
-          <Link @href="/some-root/">Home</Link>
-        </template>
-      )
+      <template>
+        <Link @href="/some-root/foo">Foo</Link>
+        <Link @href="/some-root/bar">Bar</Link>
+        <Link @href="/some-root/">Home</Link>
+      </template>
     );
 
     await visit('/');
@@ -150,12 +142,10 @@ module('<Link />', function (hooks) {
 
     this.owner.register(
       'template:application',
-      RouteTemplate(
-        <template>
-          <Link id="one" @href="/foo?hello=2&there=3" @includeActiveQueryParams={{true}}>One</Link>
-          <Link id="two" @href="/foo?hello=1&there=4" @includeActiveQueryParams={{true}}>Two</Link>
-        </template>
-      )
+      <template>
+        <Link id="one" @href="/foo?hello=2&there=3" @includeActiveQueryParams={{true}}>One</Link>
+        <Link id="two" @href="/foo?hello=1&there=4" @includeActiveQueryParams={{true}}>Two</Link>
+      </template>
     );
 
     await visit('/');
@@ -187,20 +177,18 @@ module('<Link />', function (hooks) {
 
     this.owner.register(
       'template:application',
-      RouteTemplate(
-        <template>
-          <Link
-            id="one"
-            @href="/foo?hello=2&there=3"
-            @includeActiveQueryParams={{array "hello"}}
-          >One</Link>
-          <Link
-            id="two"
-            @href="/foo?hello=1&there=3"
-            @includeActiveQueryParams={{array "hello"}}
-          >Two</Link>
-        </template>
-      )
+      <template>
+        <Link
+          id="one"
+          @href="/foo?hello=2&there=3"
+          @includeActiveQueryParams={{array "hello"}}
+        >One</Link>
+        <Link
+          id="two"
+          @href="/foo?hello=1&there=3"
+          @includeActiveQueryParams={{array "hello"}}
+        >Two</Link>
+      </template>
     );
 
     await visit('/');
@@ -234,33 +222,31 @@ module('<Link />', function (hooks) {
 
     this.owner.register(
       'template:application',
-      RouteTemplate(
-        <template>
-          <Link
-            id="one"
-            @href="/foo?hello=2&there=3"
-            @includeActiveQueryParams={{array "hello"}}
-            @activeOnSubPaths={{true}}
-            data-test-subpath
-          >One</Link>
-          <Link
-            id="one-child"
-            @href="/foo/bar?hello=2&there=3"
-            @includeActiveQueryParams={{array "hello"}}
-            data-test-child
-          >One Child</Link>
-          <Link
-            id="two"
-            @href="/foo?hello=1&there=3"
-            @includeActiveQueryParams={{array "hello"}}
-          >Two</Link>
-          <Link
-            id="two-child"
-            @href="/foo/bar?hello=1&there=3"
-            @includeActiveQueryParams={{array "hello"}}
-          >Two Child</Link>
-        </template>
-      )
+      <template>
+        <Link
+          id="one"
+          @href="/foo?hello=2&there=3"
+          @includeActiveQueryParams={{array "hello"}}
+          @activeOnSubPaths={{true}}
+          data-test-subpath
+        >One</Link>
+        <Link
+          id="one-child"
+          @href="/foo/bar?hello=2&there=3"
+          @includeActiveQueryParams={{array "hello"}}
+          data-test-child
+        >One Child</Link>
+        <Link
+          id="two"
+          @href="/foo?hello=1&there=3"
+          @includeActiveQueryParams={{array "hello"}}
+        >Two</Link>
+        <Link
+          id="two-child"
+          @href="/foo/bar?hello=1&there=3"
+          @includeActiveQueryParams={{array "hello"}}
+        >Two Child</Link>
+      </template>
     );
 
     await visit('/');
@@ -302,12 +288,10 @@ module('<Link />', function (hooks) {
 
     this.owner.register(
       'template:application',
-      RouteTemplate(
-        <template>
-          <Link id="one" @href="/foo/1">One</Link>
-          <Link id="two" @href="/foo/2">Two</Link>
-        </template>
-      )
+      <template>
+        <Link id="one" @href="/foo/1">One</Link>
+        <Link id="two" @href="/foo/2">Two</Link>
+      </template>
     );
 
     await visit('/');
@@ -340,13 +324,11 @@ module('<Link />', function (hooks) {
 
     this.owner.register(
       'template:application',
-      RouteTemplate(
-        <template>
-          <Link @href="/foo/bar" id="exact">Exact</Link>
-          <Link @href="/foo" @activeOnSubPaths={{true}} id="parent">Parent</Link>
-          <Link @href="/" id="other">Other</Link>
-        </template>
-      )
+      <template>
+        <Link @href="/foo/bar" id="exact">Exact</Link>
+        <Link @href="/foo" @activeOnSubPaths={{true}} id="parent">Parent</Link>
+        <Link @href="/" id="other">Other</Link>
+      </template>
     );
 
     await visit('/foo/bar');
@@ -363,14 +345,12 @@ module('<Link />', function (hooks) {
 
     this.owner.register(
       'template:application',
-      RouteTemplate(
-        <template>
-          <Link @href="foo" id="bare">Bare</Link>
-          <Link @href="./foo" id="dot">Dot</Link>
-          <Link @href="../foo" id="parent">Parent</Link>
-          <Link @href="?q=1" id="query">Query</Link>
-        </template>
-      )
+      <template>
+        <Link @href="foo" id="bare">Bare</Link>
+        <Link @href="./foo" id="dot">Dot</Link>
+        <Link @href="../foo" id="parent">Parent</Link>
+        <Link @href="?q=1" id="query">Query</Link>
+      </template>
     );
 
     await visit('/');

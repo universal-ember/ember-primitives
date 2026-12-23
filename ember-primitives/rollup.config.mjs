@@ -26,6 +26,20 @@ export default {
         "components/rating/*",
         "components/zoetrope/*",
         "components/one-time-password/*",
+        "components/file-drop/*",
+        "components/resizable/*",
+        "components/slider/*",
+        "viewport/*",
+
+        /**
+         * Internal modules, also blocked in package.json#exports.
+         * They must be bundled, not emitted at these paths, because Embroider
+         * resolves an addon's relative imports through its exports.
+         */
+        "-private.*",
+        "narrowing.*",
+        "type-utils.*",
+        "utils.*",
       ],
     }),
     // Services are the only thing we can't rely on auto-import

@@ -1,5 +1,6 @@
+import { tracked } from '@glimmer/tracking';
 import { renderComponent } from '@ember/renderer';
-import { click, find, focus, render, triggerKeyEvent } from '@ember/test-helpers';
+import { click, find, focus, render, rerender, triggerKeyEvent } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
 
@@ -189,6 +190,82 @@ module('Rendering | <Tabs>', function (hooks) {
 
       assert.dom('[aria-selected="true"]').doesNotExist();
       assert.dom('[data-active]').hasAttribute('data-active', 'Does not Exist');
+    });
+
+    test('a tab with @value shows its panel', async (assert) => {
+      await render(
+        <template>
+          <Tabs @activeTab="b" as |Tab|>
+            <Tab @value="a" @label="A" @content="panel a" />
+            <Tab @value="b" @label="B" @content="panel b" />
+            <Tab @value="c" as |Label Content|>
+              <Label>C</Label>
+              <Content>panel c</Content>
+            </Tab>
+          </Tabs>
+        </template>
+      );
+
+      assert.dom('[role="tabpanel"]').exists({ count: 1 });
+      assert.dom('[role="tabpanel"]').hasText('panel b');
+
+      await click(screen.getByText('C'));
+
+      assert.dom('[role="tabpanel"]').exists({ count: 1 });
+      assert.dom('[role="tabpanel"]').hasText('panel c');
+    });
+
+    test('with no value, the first tab with @value shows its panel', async (assert) => {
+      await render(
+        <template>
+          <Tabs as |Tab|>
+            <Tab @value="a" @label="A" @content="panel a" />
+            <Tab @value="b" @label="B" @content="panel b" />
+          </Tabs>
+        </template>
+      );
+
+      assert.dom('[role="tabpanel"]').exists({ count: 1 });
+      assert.dom('[role="tabpanel"]').hasText('panel a');
+    });
+
+    test('a change to @activeTab after a click selects the new tab', async (assert) => {
+      class State {
+        @tracked activeTab = 'a';
+      }
+
+      const state = new State();
+      const record = (x: string, y: string | null) => assert.step(`change: ${x}, ${y}`);
+
+      await render(
+        <template>
+          <Tabs @activeTab={{state.activeTab}} @onChange={{record}} as |Tab|>
+            <Tab @value="a" @label="A" @content="panel a" />
+            <Tab @value="b" @label="B" @content="panel b" />
+            <Tab @value="c" @label="C" @content="panel c" />
+          </Tabs>
+        </template>
+      );
+
+      await click(screen.getByText('B'));
+      assert.verifySteps(['change: b, a']);
+      assert.dom('[aria-selected="true"]').hasText('B');
+      assert.dom('[data-active]').hasAttribute('data-active', 'b');
+
+      state.activeTab = 'c';
+      await rerender();
+
+      assert.dom('[aria-selected="true"]').hasText('C');
+      assert.dom('[role="tabpanel"]').hasText('panel c');
+      assert.dom('[data-active]').hasAttribute('data-active', 'c');
+
+      state.activeTab = 'a';
+      await rerender();
+
+      assert.dom('[aria-selected="true"]').hasText('A');
+      assert.dom('[role="tabpanel"]').hasText('panel a');
+      assert.dom('[data-active]').hasAttribute('data-active', 'a');
+      assert.verifySteps([]);
     });
   });
 

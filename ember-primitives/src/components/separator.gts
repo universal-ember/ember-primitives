@@ -1,5 +1,3 @@
-import { element } from "ember-element-helper";
-
 import type { TOC } from "@ember/component/template-only";
 
 type Orientation = "horizontal" | "vertical";
@@ -8,10 +6,9 @@ function normalizeTagName(tagName: string) {
   return tagName.trim().toLowerCase();
 }
 
+// `@as` can be any string, but the types of `(element)` need to know that it is an HTML element.
 function getElementTag(tagName: undefined | string) {
-  if (tagName) return tagName;
-
-  return "hr";
+  return (tagName || "hr") as keyof HTMLElementTagNameMap;
 }
 
 function roleFor(tagName: string, decorative: undefined | boolean) {

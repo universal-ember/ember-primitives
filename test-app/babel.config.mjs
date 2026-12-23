@@ -3,6 +3,11 @@ import { buildMacros } from "@embroider/macros/babel";
 
 const macros = buildMacros();
 
+/**
+ * Set by the scenarios in .try.mjs
+ */
+const needsElement = Boolean(process.env.POLYFILL_ELEMENT);
+
 export default {
   plugins: [
     [
@@ -21,7 +26,10 @@ export default {
           "ember-cli-htmlbars-inline-precompile",
           "htmlbars-inline-precompile",
         ],
-        transforms: [...macros.templateMacros],
+        transforms: [
+          ...(needsElement ? ["ember-element-helper/template-transform"] : []),
+          ...macros.templateMacros,
+        ],
       },
     ],
     [

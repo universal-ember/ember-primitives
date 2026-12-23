@@ -1,6 +1,5 @@
 /** eslint-disable @typescript-eslint/ban-ts-comment */
 import { assert as debugAssert } from '@ember/debug';
-import { renderComponent } from '@ember/renderer';
 import { find, render, settled } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
@@ -9,6 +8,10 @@ import { modifier } from 'ember-modifier';
 import { Portal, PORTALS, PortalTargets } from 'ember-primitives';
 import { findNearestTarget, PortalTarget } from 'ember-primitives/components/portal-targets';
 import { TrackedObject } from 'tracked-built-ins';
+
+import { canDestroyTwiceInOneTick, renderComponent } from '../render-component.ts';
+
+import type { TestContext } from '@ember/test-helpers';
 
 module('Rendering | <PortalTargets>', function (hooks) {
   setupRenderingTest(hooks);
@@ -236,117 +239,121 @@ module('Rendering | <PortalTarget>', function (hooks) {
     assert.dom('#second').hasText('content');
   });
 
-  test('a target that mounts and unmounts in the same tick does not capture later portals', async function (assert) {
-    const state = new TrackedObject({ showPortal: false });
-    const defaultTarget = `[data-portal-name="${PORTALS.popover}"]`;
+  test.if(
+    'a target that mounts and unmounts in the same tick does not capture later portals',
+    canDestroyTwiceInOneTick,
+    async function (this: TestContext, assert) {
+      const state = new TrackedObject({ showPortal: false });
+      const defaultTarget = `[data-portal-name="${PORTALS.popover}"]`;
 
-    await render(
-      <template>
-        <div id="control-container"></div>
-        <div id="first-container"></div>
-        <div id="second-container"></div>
+      await render(
+        <template>
+          <div id="control-container"></div>
+          <div id="first-container"></div>
+          <div id="second-container"></div>
 
-        <PortalTargets />
+          <PortalTargets />
 
-        {{#if state.showPortal}}
-          <Portal @to={{PORTALS.popover}}>content</Portal>
-        {{/if}}
-      </template>
-    );
-
-    /**
-     * Registration waits one microtask. This waits the same amount from the same
-     * element, so the steps show if the teardown ran before the registration.
-     */
-    const recordOrder = modifier((element: Element) => {
-      void Promise.resolve().then(() => assert.step(`${element.id}: registration runs`));
-
-      return () => assert.step(`${element.id}: torn down`);
-    });
-
-    const mountTarget = (id: string) => {
-      const into = find(`#${id}-container`);
-
-      debugAssert(`[BUG]: ${id}`, into);
-
-      return renderComponent(
-        <template><PortalTarget @name={{PORTALS.popover}} id={{id}} {{recordOrder}} /></template>,
-        { into, owner: this.owner }
+          {{#if state.showPortal}}
+            <Portal @to={{PORTALS.popover}}>content</Portal>
+          {{/if}}
+        </template>
       );
-    };
 
-    /**
-     * Given: a target that stays mounted here does capture the portal.
-     * Without this, the end result could be right only because of where the targets are.
-     */
-    const control = mountTarget('control');
+      /**
+       * Registration waits one microtask. This waits the same amount from the same
+       * element, so the steps show if the teardown ran before the registration.
+       */
+      const recordOrder = modifier((element: Element) => {
+        void Promise.resolve().then(() => assert.step(`${element.id}: registration runs`));
 
-    await settled();
+        return () => assert.step(`${element.id}: torn down`);
+      });
 
-    assert.verifySteps(['control: registration runs']);
-    assert.dom('#control').exists();
-    assert.dom().hasNoText('the portal is not rendered yet');
+      const mountTarget = (id: string) => {
+        const into = find(`#${id}-container`);
 
-    state.showPortal = true;
-    await settled();
+        debugAssert(`[BUG]: ${id}`, into);
 
-    assert.dom('#control').hasText('content');
-    assert.dom(defaultTarget).hasNoText();
+        return renderComponent(
+          <template><PortalTarget @name={{PORTALS.popover}} id={{id}} {{recordOrder}} /></template>,
+          { into, owner: this.owner }
+        );
+      };
 
-    state.showPortal = false;
-    await settled();
+      /**
+       * Given: a target that stays mounted here does capture the portal.
+       * Without this, the end result could be right only because of where the targets are.
+       */
+      const control = mountTarget('control');
 
-    assert.dom('#control').exists();
-    assert.dom().hasNoText('the portal is gone');
+      await settled();
 
-    control.destroy();
-    await settled();
+      assert.verifySteps(['control: registration runs']);
+      assert.dom('#control').exists();
+      assert.dom().hasNoText('the portal is not rendered yet');
 
-    assert.verifySteps(['control: torn down']);
-    assert.dom('#control').doesNotExist();
+      state.showPortal = true;
+      await settled();
 
-    /**
-     * When: a target is torn down before its registration runs.
-     *
-     * The first `destroy` schedules a teardown flush, and the second joins it.
-     * That flush is queued before the second target's registration.
-     */
-    const first = mountTarget('first');
+      assert.dom('#control').hasText('content');
+      assert.dom(defaultTarget).hasNoText();
 
-    assert.dom('#first').exists();
-    assert.dom().hasNoText('no content after the first target mounts');
+      state.showPortal = false;
+      await settled();
 
-    first.destroy();
+      assert.dom('#control').exists();
+      assert.dom().hasNoText('the portal is gone');
 
-    const second = mountTarget('second');
+      control.destroy();
+      await settled();
 
-    assert.dom('#second').exists();
-    assert.dom().hasNoText('no content after the second target mounts');
+      assert.verifySteps(['control: torn down']);
+      assert.dom('#control').doesNotExist();
 
-    second.destroy();
-    await settled();
+      /**
+       * When: a target is torn down before its registration runs.
+       *
+       * The first `destroy` schedules a teardown flush, and the second joins it.
+       * That flush is queued before the second target's registration.
+       */
+      const first = mountTarget('first');
 
-    assert.verifySteps(
-      [
-        'first: registration runs',
-        'first: torn down',
-        'second: torn down',
-        'second: registration runs',
-      ],
-      'the second target is torn down before its registration runs'
-    );
-    assert.dom('#first').doesNotExist();
-    assert.dom('#second').doesNotExist();
-    assert.dom().hasNoText('no content after both targets are gone');
+      assert.dom('#first').exists();
+      assert.dom().hasNoText('no content after the first target mounts');
 
-    /**
-     * Then: a later portal ignores it, and renders in the default target.
-     */
-    state.showPortal = true;
-    await settled();
+      first.destroy();
 
-    assert.dom(defaultTarget).hasText('content');
-    assert.dom('#first').doesNotExist();
-    assert.dom('#second').doesNotExist();
-  });
+      const second = mountTarget('second');
+
+      assert.dom('#second').exists();
+      assert.dom().hasNoText('no content after the second target mounts');
+
+      second.destroy();
+      await settled();
+
+      assert.verifySteps(
+        [
+          'first: registration runs',
+          'first: torn down',
+          'second: torn down',
+          'second: registration runs',
+        ],
+        'the second target is torn down before its registration runs'
+      );
+      assert.dom('#first').doesNotExist();
+      assert.dom('#second').doesNotExist();
+      assert.dom().hasNoText('no content after both targets are gone');
+
+      /**
+       * Then: a later portal ignores it, and renders in the default target.
+       */
+      state.showPortal = true;
+      await settled();
+
+      assert.dom(defaultTarget).hasText('content');
+      assert.dom('#first').doesNotExist();
+      assert.dom('#second').doesNotExist();
+    }
+  );
 });

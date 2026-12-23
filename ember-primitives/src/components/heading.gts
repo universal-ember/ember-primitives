@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 
-import { element } from "ember-element-helper";
 import { getSectionHeadingLevel } from "which-heading-do-i-need";
 
 import type Owner from "@ember/owner";
@@ -21,7 +20,7 @@ export class Heading extends Component<{
   }
 
   get hLevel() {
-    return `h${this.level}`;
+    return `h${this.level}` as const;
   }
 
   <template>

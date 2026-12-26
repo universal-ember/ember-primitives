@@ -30,15 +30,22 @@ export function properLinks<Instance extends object, Klass = { new (...args: any
 ): Klass;
 
 export function properLinks<Instance extends object, Klass = { new (...args: any[]): Instance }>(
-  ...args: [Options] | [Klass] | [Options, Klass]
+  ...args: [Options] | [Klass] | [Options, Klass] | [Klass, ClassDecoratorContext]
 ): Klass | ((klass: Klass) => Klass) {
   let options: Options = {};
 
   let klass: undefined | Klass = undefined;
 
   if (args.length === 2) {
-    options = args[0];
-    klass = args[1];
+    if (typeof args[0] === 'function') {
+      /**
+       * Standard decorators receive the class and a context.
+       */
+      klass = args[0];
+    } else {
+      options = args[0] as Options;
+      klass = args[1] as Klass;
+    }
   } else if (args.length === 1) {
     if (typeof args[0] === 'object') {
       // TODO: how to get first arg type correct?

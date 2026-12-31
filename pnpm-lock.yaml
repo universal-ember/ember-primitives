@@ -73,6 +73,9 @@ importers:
       ember-focus-trap:
         specifier: ^2.0.0
         version: 2.0.0(@babel/core@7.29.0)
+      ember-mobile-drawer:
+        specifier: ^1.0.1
+        version: 1.0.1(3e82f0a876b237cad4dd7c1c1fd91c81)
       ember-mobile-menu:
         specifier: ^6.0.0
         version: 6.1.0(57086fb3cc25e581ac7bbf68477d9c50)
@@ -4045,6 +4048,19 @@ packages:
     engines: {node: '>= 18.*'}
     peerDependencies:
       ember-source: '>= 5'
+
+  ember-mobile-drawer@1.0.1:
+    resolution: {integrity: sha512-H43DEni52iDuvyjTKrJxJP+W74EZzBLdRmb04Q9LGcYhBFHAjXZutIwet9X8TEeIc5tD0ibrNvhRcEBcCSlZ8g==}
+    peerDependencies:
+      '@ember/test-helpers': '>= 3.0.0'
+      '@glimmer/component': ^2.0.0
+      '@glint/template': ^1.7.7
+      ember-source: '>= 5.12'
+    peerDependenciesMeta:
+      '@ember/test-helpers':
+        optional: true
+      '@glint/template':
+        optional: true
 
   ember-mobile-menu@6.1.0:
     resolution: {integrity: sha512-GbQYyZ7ABVLzBJZunuINJFfyNr+ow9aSMaOJJkjIy3DnlE6+KfC6w3sovykaZEaOSAmTYuzRj6ST24RJgqXAeA==}
@@ -11442,6 +11458,21 @@ snapshots:
   ember-load-initializers@3.0.1(d0d2ff8952a1c4b95019dfea67dbda02):
     dependencies:
       ember-source: 7.4.1(@glimmer/component@2.1.1)
+
+  ember-mobile-drawer@1.0.1(3e82f0a876b237cad4dd7c1c1fd91c81):
+    dependencies:
+      '@ember/test-waiters': 4.1.1(c8332dc3f90c0e60eb130a3a85f980b9)
+      '@embroider/addon-shim': 1.10.3
+      '@glimmer/component': 2.1.1
+      decorator-transforms: 2.3.2(@babel/core@7.29.0)
+      ember-gesture-modifiers: 6.1.0(9d60f3be70e7ede3e8f195d8f85df014)
+      ember-source: 7.4.1(@glimmer/component@2.1.1)
+    optionalDependencies:
+      '@ember/test-helpers': 5.8.1(c8332dc3f90c0e60eb130a3a85f980b9)
+      '@glint/template': 1.7.7
+    transitivePeerDependencies:
+      - '@babel/core'
+      - supports-color
 
   ember-mobile-menu@6.1.0(57086fb3cc25e581ac7bbf68477d9c50):
     dependencies:

@@ -36,6 +36,7 @@
     "change-case": "^5.4.4",
     "decorator-transforms": "2.3.1",
     "ember-focus-trap": "^2.0.0",
+    "ember-mobile-drawer": "^1.0.1",
     "ember-mobile-menu": "^6.0.0",
     "ember-modifier": "^4.3.0",
     "ember-primitives": "workspace:^",

@@ -1,5 +1,10 @@
 # Changelog 
 
+
+
+
+
+
 ## Release (2026-12-23)
 
 * ember-primitives 0.71.0 (minor)
